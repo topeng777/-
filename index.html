@@ -219,6 +219,7 @@
   @media (min-width:768px){
     body.side-hidden .sidebar{transform:translateX(-100%)}
     body.side-hidden .main{margin-left:0}
+    body:not(.side-hidden) .brand-mini{display:none}
     .side-close{display:none}
   }
   /* ---------- mobile ---------- */
@@ -370,10 +371,10 @@
   function scrollIntoView(el){
     if(!el) return;
     var sb=document.getElementById('sideBody');
-    var r=el.getBoundingClientRect(), s=sb.getBoundingClientRect();
-    if(r.top<s.top+8 || r.bottom>s.bottom-8){
-      sb.scrollTo({top:sb.scrollTop+(r.top-s.top)-120,behavior:'smooth'});
-    }
+    var top=el.getBoundingClientRect().top-sb.getBoundingClientRect().top+sb.scrollTop;
+    var target=top-(sb.clientHeight/2)+(el.offsetHeight/2);
+    if(sb.scrollHeight<=sb.clientHeight) return;
+    sb.scrollTo({top:Math.max(0,target),behavior:'smooth'});
   }
 
   function markActive(){
@@ -534,7 +535,7 @@
   var initial=fromHash();
   if(initial){
     loadEpisode(initial.l,initial.e);
-    setSide(false);
+    setSide(!isMobile());   // 데스크톱은 메뉴를 띄워 두고, 모바일은 플레이어를 꽉 채운다
   }else{
     setSide(true);   // 첫 화면에서는 레벨 메뉴를 바로 보여 준다
     updateNav();
