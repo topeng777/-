@@ -33,11 +33,13 @@
 
   /* ---------- top bar ---------- */
   .topbar{
-    position:fixed;top:0;left:0;right:0;height:var(--top-h);
+    position:fixed;top:0;left:var(--side-w);right:0;height:var(--top-h);
     display:flex;align-items:center;gap:10px;padding:0 12px;
     background:var(--panel);border-bottom:1px solid var(--line);
     z-index:40;
+    transition:left .24s cubic-bezier(.4,0,.2,1);
   }
+  body.side-hidden .topbar{left:0}
   .menu-btn{
     display:inline-flex;align-items:center;gap:6px;
     height:36px;padding:0 11px;border-radius:9px;
@@ -222,6 +224,7 @@
   /* ---------- mobile ---------- */
   @media (max-width:767px){
     :root{--top-h:54px}
+    .topbar{left:0}
     .sidebar{width:85%;max-width:308px;box-shadow:12px 0 40px rgba(16,26,45,.18)}
     body.side-hidden .sidebar{transform:translateX(-100%);box-shadow:none}
     .main{margin-left:0}
