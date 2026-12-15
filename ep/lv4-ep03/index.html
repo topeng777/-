@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>실전듣기문제 · 고등 레벨 4 (3회)</title>
+<style>
+  :root{
+    --paper:#f4f1e8; --card:#fffdf7; --ink:#17181b; --muted:#6d675c; --line:#ded7c6;
+    --accent:#1a4d8f; --accent-soft:#e6eefa; --right:#0f7355; --right-soft:#e4f4ee;
+    --wrong:#c0342b; --wrong-soft:#fbe9e7; --hi:#ffe866; --chip:#f0ebdd; --slot-line:#b9ae95; --accent-line:#b9cbe6; --shadow:0 2px 0 rgba(23,24,27,.05), 0 8px 22px rgba(23,24,27,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#111317; --card:#1b1e24; --ink:#eeece4; --muted:#9a948a; --line:#2f343d;
+      --accent:#7fb0ff; --accent-soft:#1d2a3d; --right:#4bd3a6; --right-soft:#16302a;
+      --wrong:#ff8b80; --wrong-soft:#3a1f1d; --hi:#8a7a1f; --chip:#252a33; --slot-line:#4a5160; --accent-line:#2c3f59;
+      --shadow:0 2px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;min-height:100%;background:var(--paper);color:var(--ink);
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;}
+  body{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.012) 0 1px,transparent 1px 3px);}
+  .app{max-width:680px;margin:0 auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+    min-height:100dvh;display:flex;flex-direction:column;gap:9px}
+  .app.blank-mode{height:100dvh;overflow:hidden;padding:8px 12px calc(10px + env(safe-area-inset-bottom));gap:6px}
+  .app.blank-mode .topbar{display:none}
+  .app.blank-mode .audiobar{padding:6px 10px}
+  .app.blank-mode .play{width:32px;height:32px;font-size:12px}
+  .app.blank-mode .card{padding:10px 11px}
+  .app.blank-mode .dlg{font-size:12.6px;line-height:1.44;gap:3px}
+  .app.blank-mode .slot{height:21px;min-width:56px;font-size:11.8px}
+  .app.blank-mode .bank{margin-top:6px;padding-top:6px}
+  .app.blank-mode .chip{padding:5px 9px;font-size:12px}
+
+  /* ── header ───────────────────────────── */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .brand-mark{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--paper);
+    display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+  .brand-text{display:flex;flex-direction:row;align-items:baseline;gap:6px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand-text b{font-size:14.5px;letter-spacing:-.3px}
+  .brand-text span{font-size:12.5px;color:var(--muted);font-weight:600;letter-spacing:-.1px}
+  .exam-tag{font-size:10.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+    border:1px solid var(--accent-line);padding:4px 8px;border-radius:6px;
+    white-space:nowrap;flex:0 0 auto}
+
+  /* ── dots ─────────────────────────────── */
+  .dots{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+  .dot{height:24px;border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:6px;font:800 11px/1 "Pretendard",sans-serif;display:grid;place-items:center;
+    padding:0;cursor:pointer}
+  .dot.done{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .dot.now{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .dot.now.wrongish{background:var(--wrong);border-color:var(--wrong);color:#fff}
+  .dot.off{opacity:.45;cursor:default}
+  .dot.p2.now{background:var(--wrong);border-color:var(--wrong);color:#fff}
+  .dot.p2.done{border-color:var(--wrong);color:var(--wrong);background:var(--wrong-soft)}
+
+  /* ── audio ────────────────────────────── */
+  .audiobar{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:9px 12px;box-shadow:var(--shadow)}
+  .play{width:40px;height:40px;flex:0 0 auto;border:0;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:15px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+  .play:disabled{background:var(--line);color:var(--muted);cursor:default}
+  .play.playing{background:var(--accent);opacity:.75}
+  .play.done{background:var(--card);border:1px solid var(--line);color:var(--muted)}
+  .track{flex:1;min-width:0}
+  .track-top{display:flex;justify-content:flex-start;align-items:center;font-size:15.5px;font-weight:800;
+    margin-bottom:0;gap:8px}
+  .track-top .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track-top .time{color:var(--muted);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px}
+  .bar{height:4px;background:var(--chip);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s linear}
+
+  /* ── main card ────────────────────────── */
+  main{flex:1;display:flex;flex-direction:column;min-height:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    padding:14px;display:flex;flex-direction:column;min-height:0;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .qhead{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .qnum{font-size:12px;font-weight:800;color:var(--paper);background:var(--ink);border-radius:5px;
+    padding:3px 8px;letter-spacing:.3px}
+  .pt{font-size:10.5px;font-weight:800;color:var(--wrong);border:1px solid currentColor;border-radius:4px;padding:2px 6px}
+  .qprompt{font-size:16.5px;font-weight:700;line-height:1.52;margin:0 0 13px;word-break:keep-all}
+  .imgwrap{border:1px solid var(--line);border-left:0;border-right:0;border-radius:6px;overflow:hidden;background:#fff;margin:0 -11px 4px;position:relative;cursor:zoom-in}
+  .imgwrap img{display:block;width:100%;height:auto}
+  .imghint{font-size:10.5px;font-weight:700;color:var(--muted);margin:0 0 10px;text-align:right}
+  .overlay{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.95);display:none;
+    flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom))}
+  .overlay.on{display:flex}
+  .overlay .zoom{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:block}
+  .overlay .zoom img{display:block;width:210%;max-width:none;height:auto;background:#fff;border-radius:6px}
+  .overlay .cap{flex:0 0 auto;color:#e8e3d6;font-size:12px;font-weight:700;text-align:center;padding-top:9px}
+
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:12px 13px;
+    border:1.4px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);
+    font-family:"Hahmlet","Pretendard",serif;font-size:16px;line-height:1.48;cursor:pointer}
+  .opt .m{flex:0 0 auto;width:20px;font-weight:800;color:var(--muted);font-family:"Hahmlet",serif}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .opt.sel .m{color:var(--accent)}
+  .pickrow{display:flex;gap:7px;justify-content:space-between}
+  .pick{flex:1;aspect-ratio:1/1;max-height:50px;border:1.4px solid var(--line);border-radius:10px;
+    background:var(--card);color:var(--ink);font:700 18px/1 "Hahmlet",serif;cursor:pointer}
+  .pick.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+  /* ── footer ───────────────────────────── */
+  footer{flex:0 0 auto;padding-top:2px}
+  .hint{display:flex;align-items:center;justify-content:center;text-align:center;gap:6px;
+    min-height:44px;border-radius:11px;border:1px dashed var(--line);background:var(--card);
+    color:var(--muted);font-size:12px;font-weight:700;padding:0 12px;line-height:1.35}
+  .hint.live{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .btn{width:100%;min-height:46px;border:0;border-radius:11px;font:800 14.5px/1 "Pretendard",sans-serif;
+    display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.go{background:var(--wrong);color:#fff}
+  .btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+  .btn:disabled{background:var(--chip);color:var(--muted);cursor:default}
+
+  /* ── score / OMR ──────────────────────── */
+  .score{text-align:center;padding:14px 12px;border-radius:12px;background:var(--accent-soft);margin-bottom:10px}
+  .score .lab{font-size:11.5px;font-weight:800;color:var(--accent);letter-spacing:.4px}
+  .score .big{font:800 34px/1.1 "JetBrains Mono",ui-monospace,monospace;color:var(--accent);margin:6px 0 4px}
+  .score .sub{font-size:12px;font-weight:700;color:var(--muted)}
+  .omr{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:10px}
+  .cell{display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);
+    border-radius:7px;padding:6px 2px;font-size:11px;font-weight:800;color:var(--muted);background:var(--card)}
+  .cell.o{border-color:var(--right);color:var(--right);background:var(--right-soft)}
+  .cell.x{border-color:var(--wrong);color:var(--wrong);background:var(--wrong-soft)}
+  .wrongline{font-size:12.5px;font-weight:800;text-align:center;line-height:1.5;color:var(--wrong);margin-bottom:8px;word-break:keep-all}
+  .wrongline.none{color:var(--right)}
+
+  /* ── dialogue / blanks ────────────────── */
+  .dlg{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;
+    gap:4px;font-family:"Hahmlet","Pretendard",serif;font-size:13.2px;line-height:1.52;
+    padding-bottom:4px}
+  .turn{display:flex;gap:6px;align-items:flex-start}
+  .spk{flex:0 0 auto;font:800 11.5px/1.9 "Pretendard",sans-serif;color:var(--accent);width:16px}
+  .spk.w{color:var(--wrong)}
+  .turn p{margin:0;flex:1;word-break:normal;overflow-wrap:anywhere}
+  .slot{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:24px;
+    padding:0 7px;margin:0 2px;border:1.5px dashed var(--slot-line);
+    border-radius:6px;background:var(--chip);color:var(--muted);font:700 12.5px/1 "Pretendard",sans-serif;
+    cursor:pointer;vertical-align:middle}
+  .slot.on{border-style:solid;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .slot.filled{border:1.6px solid var(--ink);border-style:solid;color:var(--ink);background:var(--card)}
+  .slot.ok{border-color:var(--right);color:var(--right);background:var(--right-soft)}
+  .slot.no{border-color:var(--wrong);color:var(--wrong);background:var(--wrong-soft)}
+  .bank{flex:0 0 auto;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  .bank .bl{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:99px;
+    padding:6px 10px;font:700 12.6px/1 "Hahmlet","Pretendard",serif;cursor:pointer}
+  .chip.used{opacity:.35;pointer-events:none;text-decoration:line-through}
+  .trans{margin-top:10px;border-top:1px solid var(--line);padding-top:9px;display:flex;flex-direction:column;gap:5px;
+    font-family:"Pretendard",sans-serif;font-size:12.6px;line-height:1.6;color:var(--ink)}
+  .trans .tt{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.3px}
+  .trans .tr{display:flex;gap:6px}
+  .trans .tr b{flex:0 0 auto;color:var(--muted);font-weight:800;width:14px}
+  .fb{margin-top:9px;border-radius:9px;padding:8px 10px;text-align:center;font-size:12px;font-weight:800}
+  .fb.ok{background:var(--right-soft);color:var(--right)}
+  .fb.no{background:var(--wrong-soft);color:var(--wrong)}
+
+  /* ── final ────────────────────────────── */
+  .fin{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .pre{margin:0;padding:11px 12px;border-radius:10px;background:var(--chip);border:1px solid var(--line);
+    font:600 12.4px/1.65 "JetBrains Mono","Pretendard",monospace;white-space:pre-wrap;user-select:text;
+    -webkit-user-select:text;word-break:break-word}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.5;text-align:center}
+
+  @media (min-width:700px){
+    .app{max-width:760px}
+    .dots{grid-template-columns:repeat(17,1fr)}
+    .qprompt{font-size:18px}
+    .opt{font-size:17px}
+    .dlg{font-size:14.6px}
+    .omr{grid-template-columns:repeat(17,1fr)}
+  }
+  .neg{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+  .footrow{display:flex;gap:8px;width:100%}
+  .footrow .btn{flex:1}
+  .footrow .btn.primary{flex:1.4}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">🎧</div>
+      <div class="brand-text"><b>실전듣기문제</b><span>고등 레벨 4 - 3회</span></div>
+    </div>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="audiobar" id="audiobar">
+    <button type="button" class="play" id="play" aria-label="음원 재생">▶</button>
+    <div class="track">
+      <div class="track-top"><span class="t" id="tname">1번 음원</span></div>
+    </div>
+  </div>
+  <main id="main"></main>
+  <footer id="foot"></footer>
+  <div id="finalFoot" style="display:none;padding:0 16px calc(20px + env(safe-area-inset-bottom));"><a id="formLink" class="btn primary" style="display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;" href="https://docs.google.com/forms/d/e/1FAIpQLScuEDfW_wtgo_kiZFIjvNs387i2ile7TAmNS9KFPvRMmzF3uw/viewform">숙제 제출하기 (구글 폼)</a></div>
+</div>
+<div class="overlay" id="ov"><div class="zoom"><img id="ovimg" alt="" /></div><div class="cap">손가락으로 밀어서 표 전체를 보세요 · 화면을 누르면 닫힙니다</div></div>
+<audio id="au" preload="auto" playsinline></audio>
+<script>
+(function(){
+  "use strict";
+  var ITEMS = [{"num":1,"points":2,"prompt":"대화를 듣고, 남자의 마지막 말에 대한 여자의 응답으로 가장 적절한 것을 고르시오.","options":["No, I don’t know how to speak French.","Well, we need to cross the street.","Good. I love to cook for myself.","Yeah, the food was really great.","Sorry. I already ate lunch."],"answer":3,"turns":[["M","Tina, what do you want to have for {0}?"],["W","Well, how about the new French {1} across the {2}?"],["M","Oh, I’ve {3} about it. Have you been to that {4}?"],["W","Yeah, the food was really great."]],"blanks":["lunch","restaurant","street","heard","place"],"ko":[["M","Tina, 점심으로 뭐 먹고 싶어?"],["W","음, 길 건너편에 새로 생긴 프랑스 식당 어때?"],["M","아, 그곳에 대해 들어 봤어. 그 식당에 가 본 적 있어?"],["W","응, 음식이 정말 훌륭했어."]],"optionsHidden":false,"image":null,"words":["lunch","restaurant","street","heard","place","held","almost","weeks"],"file":"01.mp3"},{"num":2,"points":2,"prompt":"대화를 듣고, 여자의 마지막 말에 대한 남자의 응답으로 가장 적절한 것을 고르시오.","options":["Sure. I’d love to go there with you.","Well, I wonder if we can get tickets.","Yeah, I’ve already finished my painting.","No, you won’t be late for the exhibition.","Cheer up. You can go there another time."],"answer":0,"turns":[["W","Hey, Mike. I got two {0} for the art {1} this Saturday."],["M","Oh, you must be {2}. You really like paintings."],["W","Yeah. Let’s go {3} and {4} more about paintings."],["M","Sure. I’d love to go there with you."]],"blanks":["tickets","exhibition","excited","together","learn"],"ko":[["W","Mike, 이번 토요일 미술 전시회 표 두 장을 구했어."],["M","와, 정말 신나겠다. 너 그림 정말 좋아하잖아."],["W","그래. 우리 같이 가서 그림에 대해 더 많이 배워 보자."],["M","좋아. 너와 함께 가고 싶어."]],"optionsHidden":false,"image":null,"words":["tickets","exhibition","excited","together","learn","improving","improve","lift"],"file":"02.mp3"},{"num":3,"points":2,"prompt":"다음을 듣고, 남자가 하는 말의 목적으로 가장 적절한 것을 고르시오.","options":["동물 공연 일정을 안내하려고","동물원 관람 규칙을 설명하려고","동물원에 새로 온 동물들을 소개하려고","변경된 동물원 운영 시간을 공지하려고","멸종 위기 동물 보호의 중요성을 강조하려고"],"answer":1,"turns":[["M","Good morning. Welcome to Sunshine Zoo. I’m Mr. Johnson, the head of the zookeepers. We’re {0} hard to ensure the safety of tourists and animals. Before the tour, we kindly request that you keep a few {1} in mind. First, don’t feed the animals or throw things at the cages as it can make them sick or {2} a lot of stress to them. Second, turn off the camera flash while taking pictures of the animals because it can {3} them. Lastly, don’t leave young kids unattended. They might get lost and enter {4} areas. I hope you enjoy your tour."]],"blanks":["working","regulations","cause","startle","prohibited"],"ko":[["M","안녕하세요. Sunshine Zoo에 오신 것을 환영합니다. 저는 사육사 팀장 Johnson입니다. 우리는 관람객과 동물의 안전을 보장하기 위해 열심히 노력하고 있습니다. 관람 전에 몇 가지 규칙을 기억해 주시기 바랍니다. 첫째, 동물에게 먹이를 주거나 우리에 물건을 던지지 마세요. 동물이 병들거나 큰 스트레스를 받을 수 있습니다. 둘째, 동물 사진을 찍을 때 카메라 플래시를 꺼 주세요. 동물을 놀라게 할 수 있습니다. 마지막으로, 어린아이들을 혼자 두지 마세요. 아이가 길을 잃고 출입 금지 구역에 들어갈 수 있습니다. 즐거운 관람 되시길 바랍니다."]],"optionsHidden":false,"image":null,"words":["working","regulations","cause","startle","prohibited","concert","needs","website"],"file":"03.mp3"},{"num":4,"points":2,"prompt":"대화를 듣고, 여자의 의견으로 가장 적절한 것을 고르시오.","options":["성인이 되면 경제적으로 독립해야 한다.","청소년 시기에 가족 간의 대화가 중요하다.","신문 기사를 통해 경제관념을 기를 수 있다.","부모가 바람직한 소비 습관을 가르쳐야 한다.","구매 목록 작성으로 충동구매를 막을 수 있다."],"answer":3,"turns":[["W","Honey, you’re home early."],["M","Hi, sweetie. Where is Cathy?"],["W","She went shopping with her {0}."],["M","Hmm.... She’s been going shopping a lot lately. She must have spent all of her allowance."],["W","I think so. She asked me for more money yesterday. I’m worried that she doesn’t think about how she spends her money."],["M","I’m worried, too. She’ll have to {1} how to manage her money on her own."],["W","Yeah. I think it’s the role of the parents to teach their {2} how to do that."],["M","You’re right. We should help Cathy to be financially smart."],["W","Of course. Home should be the {3} to gain proper spending habits."],["M","I agree. Let’s {4} to her when she comes back home."]],"blanks":["friends","learn","child","place","talk"],"ko":[["W","여보, 일찍 들어왔네."],["M","안녕, 자기. Cathy는 어디 있지?"],["W","친구들과 쇼핑하러 갔어."],["M","음…. 요즘 쇼핑을 자주 하는 것 같더라. 용돈을 다 써 버렸나 봐."],["W","나도 그렇게 생각해. 어제 돈을 더 달라고 했어. 용돈을 어떻게 쓰는지 생각하지 않는 것 같아 걱정이야."],["M","나도 걱정이야. 스스로 돈을 관리하는 법을 배워야 할 텐데."],["W","그래. 그런 걸 자녀에게 가르치는 게 부모의 역할이라고 생각해."],["M","맞아. Cathy가 경제적으로 현명해지도록 도와야 해."],["W","물론이지. 올바른 소비 습관을 배우는 곳은 가정이어야 해."],["M","동의해. Cathy가 집에 돌아오면 이야기해 보자."]],"optionsHidden":false,"image":null,"words":["friends","learn","child","place","talk","almost","improving","idea"],"file":"04.mp3"},{"num":5,"points":2,"prompt":"대화를 듣고, 두 사람의 관계를 가장 잘 나타낸 것을 고르시오.","options":["환자- 간호사","학생 기자- 의사","사진작가- 모델","봉사 단체 직원- 자원봉사자","중학생- 보건 교사"],"answer":1,"turns":[["W","Hello, sir. Thank you for sitting down with me today."],["M","Hello, Erin. Thank you for coming here."],["W","No problem. As I {0} on the phone, I’m writing an article about you for our school newspaper."],["M","Yes, that’s right."],["W","So, I’d like to know what first attracted you to this job."],["M","A documentary about diseases that I saw in a {1} school science class inspired me."],["W","I see. And I heard that you do medical volunteer work every {2}."],["M","I do. Some of the nurses at my hospital help me treat patients living in isolated {3}."],["W","That’s so impressive. Finally, do you have any advice for students who want to be doctors, like I do?"],["M","Well, always remember to put others’ {4} before your own."],["W","That’s an important point. Can I take pictures of you with the nurses for our article?"],["M","Sure. Please come this way."]],"blanks":["mentioned","middle","summer","areas","needs"],"ko":[["W","안녕하세요, 선생님. 오늘 시간 내 주셔서 감사합니다."],["M","안녕하세요, Erin. 와 주셔서 고맙습니다."],["W","괜찮습니다. 전화에서 말씀드린 것처럼, 학교 신문에 실을 선생님 기사를 쓰고 있습니다."],["M","네, 그렇군요."],["W","그래서 이 일에 처음 매력을 느끼게 된 계기를 알고 싶습니다."],["M","중학교 과학 시간에 본 질병에 관한 다큐멘터리가 저에게 영감을 주었습니다."],["W","그렇군요. 그리고 매주 의료 봉사 활동을 하신다고 들었습니다."],["M","그렇습니다. 병원의 간호사 몇 명이 고립된 지역에 사는 환자들을 치료하는 것을 돕고 있습니다."],["W","정말 대단합니다. 마지막으로, 저처럼 의사가 되고 싶은 학생들에게 조언이 있으신가요?"],["M","음, 항상 다른 사람의 필요를 자신의 것보다 먼저 생각하라는 것을 기억하세요."],["W","중요한 말씀이네요. 기사에 쓸 간호사분들과 함께한 사진을 찍어도 될까요?"],["M","물론입니다. 이쪽으로 오세요."]],"optionsHidden":false,"image":null,"words":["mentioned","middle","summer","areas","needs","time","child","website"],"file":"05.mp3"},{"num":6,"points":2,"prompt":"대화를 듣고, 그림에서 대화의 내용과 일치하지 않는 것을 고르시오.","options":["①","②","③","④","⑤"],"answer":2,"turns":[["M","Hi, Kelly. Have you finished preparing for the skit contest this Friday?"],["W","Yes, I {0} have. Take a look. The banner with balloons at the back of the stage looks good, doesn’t it?"],["M","Yeah, it looks neat. What’s the {1} on the stage for?"],["W","It’s for the first skit."],["M","Okay. The star-shaped trophy on the table looks cool. Is it for the winning class?"],["W","Exactly. The winning class will also get to perform at the {2} festival."],["M","That’s amazing. And what’s the curtain for? I haven’t seen it before."],["W","It was set up for the contest yesterday. It’ll be {3} between skits."],["M","Wonderful! Who is the girl wearing glasses?"],["W","That’s Judy. She’s a {4} member from another class."],["M","I see. The contest will be really fun."],["W","You should come and watch."]],"blanks":["almost","sofa","school","used","staff"],"ko":[["M","안녕, Kelly. 이번 금요일 연극 대회 준비는 다 끝났니?"],["W","응, 다 끝났어. 봐. 무대 뒤쪽에 풍선을 단 현수막이 괜찮지?"],["M","응, 깔끔해 보여. 무대 위의 소파는 뭐에 쓰는 거야?"],["W","첫 번째 연극에 쓰는 거야."],["M","알겠어. 탁자 위의 별 모양 트로피도 멋지네. 우승반에게 주는 거야?"],["W","맞아. 우승반은 학교 축제에서도 공연할 수 있어."],["M","정말 멋지다. 그리고 커튼은 뭐에 쓰는 거야? 전에는 본 적이 없는 것 같은데."],["W","어제 대회를 위해 설치했어. 연극 사이에 커튼을 칠 거야."],["M","좋다! 안경 쓴 여자아이는 누구야?"],["W","Judy야. 다른 반 학부모 위원이야."],["M","그렇구나. 대회가 정말 재미있겠다."],["W","와서 관람해."]],"optionsHidden":true,"image":"img/q6.png","imageAlt":"그림 문항","words":["almost","sofa","school","used","staff","improve","street","idea"],"file":"06.mp3"},{"num":7,"points":2,"prompt":"대화를 듣고, 여자가 남자에게 부탁한 일로 가장 적절한 것을 고르시오.","options":["탁구채 빌려주기","이삿짐 옮겨 주기","이웃 소개해 주기","저녁 식사 초대하기","집 청소 도와주기"],"answer":0,"turns":[["M","Hello, Alice. How are you?"],["W","Hi, Chris. I’m doing great. I’m getting {0} to this new neighborhood."],["M","Good. Have you met any of your other neighbors?"],["W","I met a few. I had dinner with my next door neighbors Tim and Julie last Saturday."],["M","That’s nice. I know the {1} well. I do exercises with them at the community center."],["W","Community center? Where is it?"],["M","It’s next to the post office. I go there to play table tennis every {2}."],["W","That sounds interesting. I like playing table tennis, too."],["M","Then, why don’t you {3} me this Saturday?"],["W","I’d like to, but I threw my racket away before {4} here. Can you lend me one?"],["M","Sure. I have an extra."],["W","Thank you."]],"blanks":["used","couple","weekend","join","moving"],"ko":[["M","안녕하세요, Alice. 잘 지내세요?"],["W","안녕하세요, Chris. 잘 지내요. 이 새 동네에 적응해 가고 있어요."],["M","좋네요. 다른 이웃들은 만나 봤어요?"],["W","몇 분 만났어요. 지난 토요일에는 옆집 Tim과 Julie 부부와 저녁을 먹었어요."],["M","좋네요. 저는 그 부부를 잘 알아요. 동네 센터에서 함께 운동을 하거든요."],["W","동네 센터요? 어디에 있어요?"],["M","우체국 옆에 있어요. 주말마다 탁구를 치러 가요."],["W","재미있겠네요. 저도 탁구 치는 걸 좋아해요."],["M","그러면 이번 토요일에 저랑 같이 가실래요?"],["W","그러고 싶지만, 이사 오기 전에 라켓을 버렸어요. 하나 빌려 줄 수 있어요?"],["M","물론이죠. 여분이 하나 있어요."],["W","고마워요."]],"optionsHidden":false,"image":null,"words":["used","couple","weekend","join","moving","thinking","frequent","finding"],"file":"07.mp3"},{"num":8,"points":2,"prompt":"대화를 듣고, 남자가 아이스 스케이트를 타러 갈 수 없는 이유를 고르시오.","options":["쇼핑몰에 가기로 해서","여행 가방을 싸야 해서","발표 준비를 해야 해서","아르바이트를 해야 해서","친구를 마중 나가야 해서"],"answer":1,"turns":[["W","Jake, our presentation is {0} over. I feel so relieved."],["M","So do I. And what will you do now?"],["W","I’m thinking of going ice skating."],["M","That {1} fun. Where can you do that?"],["W","There’s an ice-rink at the mall where I have my {2} job."],["M","Really? How is it?"],["W","It’s nice and big! There’s also a discount for students. Why don’t we go ice skating {3} today?"],["M","I wish I could, but I can’t go."],["W","Why? Do you have something else to do?"],["M","Yes, I’m going on a trip to Busan with my friends tomorrow. So I have to pack my bag."],["W","No {4}. We can go ice skating next time. Have a nice trip!"],["M","Thanks. See you later."]],"blanks":["finally","sounds","part-time","together","problem"],"ko":[["W","Jake, 우리 발표가 드디어 끝났어. 정말 홀가분해."],["M","나도 그래. 이제 뭐 할 거야?"],["W","아이스 스케이트를 타러 갈까 생각 중이야."],["M","재미있겠다. 어디에서 탈 수 있어?"],["W","내가 아르바이트하는 몰에 아이스링크가 있어."],["M","정말? 어때?"],["W","크고 좋아! 학생 할인도 있어. 오늘 우리 같이 아이스 스케이트 타러 갈래?"],["M","그러고 싶지만, 나는 못 가."],["W","왜? 다른 볼일이 있어?"],["M","응, 내일 친구들과 부산으로 여행을 가서 가방을 싸야 해."],["W","문제없어. 다음에 아이스 스케이트를 타러 가자. 여행 잘 다녀와!"],["M","고마워. 나중에 봐."]],"optionsHidden":false,"image":null,"words":["finally","sounds","part-time","together","problem","cause","summer","mobile"],"file":"08.mp3"},{"num":9,"points":3,"prompt":"대화를 듣고, 여자가 지불할 금액을 고르시오.","options":["$63","$70","$72","$80","$88"],"answer":2,"turns":[["M","Hello, how may I help you?"],["W","I’d like to buy tickets for the next Greenville {0} bus tour, please."],["M","There’s one departing at 11 a.m. Is that {1} okay with you?"],["W","Sounds great. How much is the fare?"],["M","A ticket for an adult is $30 per {2}."],["W","Okay. How much is it for a child?"],["M","It’s $20. How many tickets do you need?"],["W","Two adults and one child. And I downloaded a coupon from your {3}. Can I use it?"],["M","Sure, with that you can save 10% off the total fare."],["W","Sounds good. I’ll use the coupon."],["M","All right. How would you like to pay?"],["W","By {4} card."]],"blanks":["city","time","person","website","credit"],"ko":[["M","안녕하세요, 무엇을 도와드릴까요?"],["W","다음 Greenville 시티 투어 버스 표를 사고 싶어요."],["M","오전 11시에 출발하는 편이 있습니다. 그 시간 괜찮으세요?"],["W","좋아요. 요금은 얼마인가요?"],["M","성인 한 장에 30달러입니다."],["W","네. 어린이는 얼마인가요?"],["M","20달러입니다. 표가 몇 장 필요하신가요?"],["W","성인 두 명, 어린이 한 명이요. 그리고 홈페이지에서 쿠폰을 내려받았는데 쓸 수 있나요?"],["M","물론입니다. 그것으로 총요금에서 10퍼센트를 할인받으실 수 있습니다."],["W","좋네요. 쿠폰을 쓰겠습니다."],["M","알겠습니다. 어떻게 결제하시겠어요?"],["W","신용 카드로 할게요."]],"optionsHidden":false,"image":null,"words":["city","time","person","website","credit","rich","street","mobile"],"file":"09.mp3"},{"num":10,"points":2,"prompt":"대화를 듣고, Global Student Card에 관해 언급되지 않은 것을 고르시오.","options":["발급 가능 연령","유효 기간","발급 비용","발급 필요 서류","발급 소요 기간"],"answer":2,"turns":[["W","Jim, take a look at this. I got a ‘Global Student Card.’"],["M","Oh, let me see it. Can all students get one?"],["W","Only students from 16 to 25 years old can get one. It proves that we’re students when travelling {0}."],["M","It sounds useful. I might get one myself."],["W","That’s a good {1}. Once you have it, it’s valid for three years."],["M","I see. What do I need to do to get one issued?"],["W","You need to submit a copy of your student ID card and an {2} form to the school office."],["M","How long does it take to get it issued?"],["W","It’ll take about two {3}, and you’ll receive it by mail."],["M","Okay. Thank you for the information."],["W","You’re {4}. You can go right now before the office closes."],["M","I might as well try. See you!"]],"blanks":["abroad","idea","application","weeks","welcome"],"ko":[["W","Jim, 이거 좀 봐. 내가 ‘Global Student Card’를 받았어."],["M","오, 보여 줘. 모든 학생이 받을 수 있어?"],["W","16세부터 25세까지의 학생만 받을 수 있어. 해외여행을 할 때 우리가 학생임을 증명해 줘."],["M","유용해 보이네. 나도 하나 받아야겠어."],["W","좋은 생각이야. 한 번 받으면 3년 동안 유효해."],["M","그렇구나. 발급받으려면 어떻게 해야 해?"],["W","학생증 사본과 신청서를 학교 사무실에 내야 해."],["M","발급받는 데 얼마나 걸려?"],["W","약 2주가 걸리고 우편으로 받게 될 거야."],["M","알겠어. 정보 고마워."],["W","천만에. 사무실이 닫기 전에 지금 바로 가도 돼."],["M","한번 해 봐야겠다. 나중에 봐!"]],"optionsHidden":false,"image":null,"words":["abroad","idea","application","weeks","welcome","lunch","fish","startle"],"file":"10.mp3"},{"num":11,"points":2,"prompt":"Clearwater University 5km Run에 관한 다음 내용을 듣고, 일치하지 않는 것을 고르시오.","options":["모든 학생과 교직원이 참가할 수 있다.","학생의 경우 참가비는 5달러이다.","물과 간식이 제공될 것이다.","점심 식사 전에 음악회가 있을 것이다.","학교 웹 사이트나 도서관에서 신청 가능하다."],"answer":3,"turns":[["W","Hello, everyone. This is Jane Parker from Clearwater University broadcasting center. The Clearwater University 5km Run will be {0} on November 24th to celebrate the {4}’s 50th anniversary. All students and faculty members can participate in the run. It’ll start at 10 a.m. and participants will run a {1} through the campus. The entry fee is $5 for students and $15 for faculty members. A bottle of water and a small {2} will be provided. The run will be finished around noon, and after lunch there will be a music {3} in the main hall at 2 p.m. If you’re interested, you can sign up through the university website or in the school library in person. Thank you."]],"blanks":["held","course","snack","concert","school"],"ko":[["W","안녕하세요, 여러분. Clearwater 대학교 방송센터의 Jane Parker입니다. Clearwater 대학교 5km 달리기가 개교 50주년을 기념하기 위해 11월 24일에 열립니다. 모든 학생과 교직원이 달리기에 참가할 수 있습니다. 오전 10시에 시작하며 참가자들은 캠퍼스를 가로지르는 5km 코스를 달립니다. 참가비는 학생 5달러, 교직원 15달러입니다. 생수 한 병과 작은 기념품이 제공됩니다. 달리기는 정오쯤 끝나고, 점심 식사 후 오후 2시에 대강당에서 음악회가 열립니다. 관심 있는 분은 대학 웹사이트나 학교 도서관에서 직접 신청할 수 있습니다. 감사합니다."]],"optionsHidden":false,"image":null,"words":["held","course","snack","concert","school","themselves","relax","abroad"],"file":"11.mp3"},{"num":12,"points":2,"prompt":"다음 표를 보면서 대화를 듣고, 두 사람이 관람할 영화를 고르시오.","options":["①","②","③","④","⑤"],"answer":3,"turns":[["W","Brian, we’re off work tomorrow. Do you have any plans?"],["M","I was {0} of going to see a movie at the Limestone Movie Theater. There’re several newly-released movies."],["W","Really? Can I come with you?"],["M","Sure. Let me see. [Pause] We can see the timetable on the {1} app. These are the only tickets left."],["W","Why don’t we try ‘Funny Guys’? I saw the trailer. It looked interesting."],["M","Oh, I’ve already seen it. How about a {2} movie?"],["W","Hmm... I’m not really fond of that kind of movie."],["M","Okay. I’ve never seen a 3D or 4D movie before. Do you want to try out a movie with special {3}?"],["W","I’d love to. Then I think that leaves us with two choices."],["M","Okay. Hmm, this movie starts a little {4} for me. Let’s see the one that starts earlier."],["W","It must be this one then. What do you think?"],["M","Great. I look forward to it."]],"blanks":["thinking","mobile","horror","features","late"],"ko":[["W","Brian, 우리 내일 휴무야. 무슨 계획 있어?"],["M","Limestone 영화관에 영화 보러 갈까 생각 중이었어. 새로 개봉한 영화가 몇 편 있더라."],["W","정말? 나도 같이 가도 돼?"],["M","그럼. 어디 보자. [잠시] 예매 앱에서 시간표를 볼 수 있어. 남은 표가 이것뿐이네."],["W","‘Funny Guys’ 어때? 예고편을 봤는데 재미있어 보였어."],["M","아, 나는 그거 이미 봤어. 공포 영화는 어때?"],["W","음… 그런 영화는 별로 좋아하지 않아."],["M","알겠어. 나는 3D나 4D 영화는 본 적이 없어. 특수 효과가 있는 영화를 한번 볼래?"],["W","그래 보고 싶어. 그러면 두 가지가 남았네."],["M","좋아. 음, 이 영화는 나에게 시작 시간이 좀 이르네. 더 일찍 시작하는 걸로 보자."],["W","그러면 이거겠네. 어때?"],["M","좋아. 기대된다."]],"optionsHidden":true,"image":"img/q12.png","imageAlt":"표 문항","words":["thinking","mobile","horror","features","late","feeling","time","problem"],"file":"12.mp3"},{"num":13,"points":3,"prompt":"대화를 듣고, 남자의 마지막 말에 대한 여자의 응답으로 가장 적절한 것을 고르시오.","options":["Okay. I like to read books about parenting.","I don’t agree. We’re not prepared to raise dogs.","All right. I’ll tell Amy that we’ll take one of her puppies.","Never mind. You’ll have another chance to have a puppy.","Sure. Pet owners should protect their pets from diseases."],"answer":2,"turns":[["M","Honey, what are you looking at?"],["W","Look at these puppies in this picture."],["M","They’re so {0}. Whose puppies are they?"],["W","They’re my cousin Amy’s."],["M","There’re five of them! It must be difficult for her to raise all of them."],["W","That’s why she {1} if we’re willing to raise one. She knows I like dogs."],["M","Really? That would be a good {2}."],["W","Yeah, but are you sure we can take good care of it?"],["M","Of course. I raised a dog when I was a kid."],["W","Oh, I didn’t know that you had a pet. I’ll be {3} to take good care of it with your help."],["M","Definitely. Our children will also be {4} to know that we’ll have a puppy."],["W","All right. I’ll tell Amy that we’ll take one of her puppies."]],"blanks":["cute","asked","idea","able","happy"],"ko":[["M","여보, 뭐 보고 있어?"],["W","이 사진 속 강아지들 좀 봐."],["M","정말 귀엽다. 누구네 강아지야?"],["W","사촌 Amy네 강아지야."],["M","다섯 마리나 되네! 다 키우기는 힘들겠다."],["W","그래서 우리가 한 마리 키울 의향이 있는지 Amy가 물었어. 내가 강아지를 좋아하는 걸 알거든."],["M","정말? 좋은 생각이 될 것 같은데."],["W","그래, 그런데 정말 잘 키울 수 있을까?"],["M","물론이지. 나는 어렸을 때 개를 키웠어."],["W","아, 반려동물이 있었는지 몰랐어. 네 도움을 받으면 잘 키울 수 있을 거야."],["M","당연하지. 우리 아이들도 강아지를 키우게 된다는 걸 알고 기뻐할 거야."],["W","좋아. Amy에게 강아지 한 마리를 키우겠다고 말할게."]],"optionsHidden":false,"image":null,"words":["cute","asked","idea","able","happy","improving","hope","startle"],"file":"13.mp3"},{"num":14,"points":3,"prompt":"대화를 듣고, 여자의 마지막 말에 대한 남자의 응답으로 가장 적절한 것을 고르시오.","options":["Yeah. Let me know if you cannot find your way to the library.","I agree. I’ll update all the information as soon as possible.","Too bad. The renovation is taking longer than I expected.","Sorry. You cannot borrow more than five books at once.","Right. You can use all the library facilities for free."],"answer":1,"turns":[["M","Hello? How can I help you?"],["W","Hello. I’d like to ask about the library facilities."],["M","You’re talking to the right {0}. How may I help you?"],["W","I just checked the public library homepage, but I’m having trouble {1} some information."],["M","I apologize. What would you like to know?"],["W","It says the library is going to reopen after the renovation on the 15th of November. But what {2} does it open on that day?"],["M","It will open at 9 a.m. and close at 6 p.m."],["W","Okay. I plan to borrow books on that day. Can I use the library card that I have now?"],["M","I’m {3} not. We adopted a new system."],["W","Oh, how can I get a new card?"],["M","Come to the check-out desk and we’ll give you one."],["W","All right. I think putting those {4} on the website would be helpful."],["M","I agree. I’ll update all the information as soon as possible."]],"blanks":["person","finding","time","afraid","details"],"ko":[["M","안녕하세요? 무엇을 도와드릴까요?"],["W","안녕하세요. 도서관 시설에 대해 문의하고 싶습니다."],["M","담당자와 연결됐습니다. 무엇을 도와드릴까요?"],["W","공공도서관 홈페이지를 방금 봤는데, 몇 가지 정보를 찾는 데 어려움이 있어서요."],["M","죄송합니다. 무엇을 알고 싶으신가요?"],["W","11월 15일 리모델링을 마치고 다시 문을 연다고 나와 있는데, 그날 몇 시에 문을 여나요?"],["M","오전 9시에 열어서 오후 6시에 닫습니다."],["W","알겠습니다. 그날 책을 빌리려고 하는데, 지금 가진 도서관 카드를 써도 되나요?"],["M","안타깝지만 안 됩니다. 새로운 시스템을 도입했습니다."],["W","아, 새 카드는 어떻게 받나요?"],["M","대출 데스크로 오시면 발급해 드립니다."],["W","알겠습니다. 그런 정보를 홈페이지에 올려 두면 도움이 될 것 같아요."],["M","동의합니다. 가능한 한 빨리 모든 정보를 갱신하겠습니다."]],"optionsHidden":false,"image":null,"words":["person","finding","time","afraid","details","almost","held","fish"],"file":"14.mp3"},{"num":15,"points":2,"prompt":"다음 상황 설명을 듣고, Peter가 Stella에게 할 말로 가장 적절한 것을 고르시오.","options":["You’d better take some cough medicine.","What do you think about the new office?","We should cooperate to get the best result.","We need to purchase another copy machine.","Why don’t we get some plants for fresh air?"],"answer":4,"turns":[["M","Peter and Stella are working in the same office. Their office is packed with computers, {0} machines, and other office supplies, so there’s always lots of dust in the office. They used to {1} the windows for some fresh air several times a day, but nowadays they can’t because of severe and {2} fine dust. Because of this, Stella suffers from chronic coughing, so Peter tries to think about how to {3} air quality in the office. One day, Peter finds out that some plants help purify the air. So, Peter {4} to suggest to Stella that they put plant pots in their office. In this situation, what would Peter most likely say to Stella?"],["W","Why don’t we get some plants for fresh air?"]],"blanks":["copy","open","frequent","improve","wants"],"ko":[["M","Peter와 Stella는 같은 사무실에서 일한다. 사무실에는 컴퓨터, 복사기, 그 밖의 사무용품이 가득해서 항상 먼지가 많다. 두 사람은 하루에 몇 번씩 환기를 하려고 창문을 열곤 했지만, 요즘은 심하고 잦은 미세 먼지 때문에 그럴 수가 없다. 이 때문에 Stella는 만성 기침에 시달리고 있고, Peter는 사무실의 공기 질을 어떻게 개선할지 고민한다. 어느 날 Peter는 몇몇 식물이 공기를 정화하는 데 도움이 된다는 것을 알게 된다. 그래서 Peter는 사무실에 화분을 놓자고 Stella에게 제안하고 싶어 한다. 이런 상황에서 Peter는 Stella에게 뭐라고 말할 가능성이 가장 높겠는가?"],["W","깨끗한 공기를 위해 식물을 몇 개 들여오는 게 어때?"]],"optionsHidden":false,"image":null,"words":["copy","open","frequent","improve","wants","moving","almost","street"],"file":"15.mp3"},{"num":16,"points":2,"prompt":"여자가 하는 말의 주제로 가장 적절한 것은?","options":["foods to reduce depression in the winter","necessity of exercising during cold winters","healthy recipes for various enjoyable foods","ways to select foods with adequate nutrition","important functions of protein in the human body"],"answer":0,"turns":[["W","Hello, everyone. I’m Wilma Moore from Margaret Medical Center. As the days get shorter during winter, many people find themselves {0} sad. What can we do about it? I’d like to recommend some things to eat that can help you deal with this problem. First, salmon, a popular cold-water fish, can help fight depression. Salmon is {1} in omega-3 fatty acids that improve symptoms associated with depression. Second, eating eggs daily can help fight many kinds of mood {2}. Eggs are one of the few foods that contain vitamin D, which can prevent depression. Third, if you eat a few bananas a day, it can keep you happy and relieve the symptoms of depression. Bananas are known to contain a type of protein that helps you {3}, improving your mood. Lastly, yogurt also can be effective in beating the winter blues. The protein and calcium in yogurt can ease anxiety. Try these foods and they’ll {4} you up when you’re down. I hope you stay healthy during the cold winter."]],"blanks":["feeling","rich","disorders","relax","lift"],"ko":[["W","안녕하세요, 여러분. Margaret Medical Center의 Wilma Moore입니다. 겨울에는 해가 짧아지면서 많은 사람이 우울함을 느낍니다. 어떻게 하면 좋을까요? 이 문제를 다루는 데 도움이 되는 먹을거리 몇 가지를 추천해 드리겠습니다. 첫째, 찬물에서 잡히는 인기 어종인 연어는 우울증을 이기는 데 도움이 됩니다. 연어는 우울증과 관련된 증상을 개선하는 오메가-3 지방산이 풍부합니다. 둘째, 매일 달걀을 먹으면 여러 가지 기분 장애를 이기는 데 도움이 됩니다. 달걀은 우울증을 예방하는 비타민 D를 함유한 몇 안 되는 식품 중 하나입니다. 셋째, 하루에 바나나 몇 개를 먹으면 행복감을 유지하고 우울증 증상을 완화할 수 있습니다. 바나나에는 기분을 좋게 하는 데 도움이 되는 단백질이 들어 있는 것으로 알려져 있습니다. 마지막으로, 요거트도 겨울철 우울감을 이기는 데 효과적입니다. 요거트의 단백질과 칼슘은 불안을 완화해 줍니다. 이 음식들을 먹어 보세요. 기분이 가라앉을 때 힘이 되어 줄 것입니다. 추운 겨울 동안 건강하게 지내시길 바랍니다."]],"optionsHidden":false,"image":null,"words":["feeling","rich","disorders","relax","lift","course","abroad","welcome"],"file":"16-17.mp3"},{"num":17,"points":2,"prompt":"언급된 식품이 아닌 것은?","options":["연어","계란","바나나","요거트","호두"],"answer":4,"turns":[["W","Hello, everyone. I’m Wilma Moore from Margaret Medical Center. As the days get shorter during winter, many people find {0} feeling sad. What can we do about it? I’d like to recommend some things to eat that can help you deal with this problem. First, salmon, a popular cold-water {1}, can help fight depression. Salmon is rich in omega-3 fatty acids that improve symptoms associated with depression. Second, eating eggs daily can help fight many kinds of mood disorders. Eggs are one of the few foods that contain {2} D, which can prevent depression. Third, if you eat a few bananas a day, it can keep you happy and relieve the symptoms of depression. Bananas are known to contain a type of protein that helps you relax, {3} your mood. Lastly, yogurt also can be effective in beating the winter blues. The protein and calcium in yogurt can ease anxiety. Try these foods and they’ll lift you up when you’re down. I {4} you stay healthy during the cold winter."]],"blanks":["themselves","fish","vitamin","improving","hope"],"ko":[["W","안녕하세요, 여러분. Margaret Medical Center의 Wilma Moore입니다. 겨울에는 해가 짧아지면서 많은 사람이 우울함을 느낍니다. 어떻게 하면 좋을까요? 이 문제를 다루는 데 도움이 되는 먹을거리 몇 가지를 추천해 드리겠습니다. 첫째, 찬물에서 잡히는 인기 어종인 연어는 우울증을 이기는 데 도움이 됩니다. 연어는 우울증과 관련된 증상을 개선하는 오메가-3 지방산이 풍부합니다. 둘째, 매일 달걀을 먹으면 여러 가지 기분 장애를 이기는 데 도움이 됩니다. 달걀은 우울증을 예방하는 비타민 D를 함유한 몇 안 되는 식품 중 하나입니다. 셋째, 하루에 바나나 몇 개를 먹으면 행복감을 유지하고 우울증 증상을 완화할 수 있습니다. 바나나에는 긴장을 풀고 기분을 좋게 하는 데 도움이 되는 단백질이 들어 있는 것으로 알려져 있습니다. 마지막으로, 요거트도 겨울철 우울감을 이기는 데 효과적입니다. 요거트의 단백질과 칼슘은 불안을 완화해 줍니다. 이 음식들을 먹어 보세요. 기분이 가라앉을 때 힘이 되어 줄 것입니다. 추운 겨울 동안 건강하게 지내시길 바랍니다."]],"optionsHidden":false,"image":null,"words":["themselves","fish","vitamin","improving","hope","child","city","learn"],"file":"16-17.mp3"}];
+  var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScuEDfW_wtgo_kiZFIjvNs387i2ile7TAmNS9KFPvRMmzF3uw/viewform";
+  var STUDENT_NAME = "";
+  var N = ITEMS.length;
+
+  var S = {
+    view: "mc",
+    idx: 0,
+    ans: new Array(N).fill(null),
+    wrong: [],
+    slots: ITEMS.map(function(it){ return new Array(it.blanks.length).fill(null); }),
+    fillOrder: ITEMS.map(function(){ return []; }),
+    graded: ITEMS.map(function(){ return false; }),
+    active: 0,
+    played: new Array(N).fill(false),
+    blankPlayed: ITEMS.map(function(){ return false; })
+  };
+
+  var PAIRED_1617 = (N >= 17 && ITEMS[15] && ITEMS[16] && ITEMS[15].file === "16-17.mp3" && ITEMS[16].file === "16-17.mp3");
+  var pairPlayCount = 0;
+
+  function formatPromptHtml(num, prompt){
+    var txt = String(prompt || "");
+    if((num === 16 || num === 17) && !/^\s*(16|17)\s*번/.test(txt)){
+      txt = num + "번. " + txt;
+    }
+    var esc = txt.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    return esc.replace(/(않은|않는|아닌|없는|못한|틀린)/g, '<u class="neg">$1</u>');
+  }
+
+
+  var $ = function(id){ return document.getElementById(id); };
+  var main = $("main"), foot = $("foot"), dots = $("dots"), audiobar = $("audiobar");
+  var au = $("au"), playBtn = $("play"), tname = $("tname");
+
+  var playing = false, advancing = false, curTrack = -1, blockReason = "";
+
+  function curIdx(){ return S.view === "blank" ? S.wrong[S.idx] : S.idx; }
+  function fmt(t){
+    if(!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t/60), s = Math.floor(t%60);
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+  function mmss(t){ return fmt(t); }
+
+  /* ── audio ─────────────────────────────── */
+  function trackName(i){
+    var n = ITEMS[i].num;
+    if(PAIRED_1617 && S.view === "mc" && i === 15){
+      if(pairPlayCount === 1) return "16~17번 (1/2회)";
+      if(pairPlayCount === 2) return "16~17번 (2/2회)";
+      return "16~17번 (2회 재생)";
+    }
+    return (ITEMS[i].file === "16-17.mp3" ? "16~17번" : n + "번") + (ITEMS[i].points === 3 ? " (3점)" : "");
+  }
+
+  function setTrack(i){
+    curTrack = i;
+    playing = false;
+    try { au.pause(); } catch(e){}
+    if(PAIRED_1617 && S.view === "mc" && i === 15) pairPlayCount = 0;
+    au.src = "audio/" + ITEMS[i].file;
+    au.load();
+    tname.textContent = trackName(i);
+    updatePlay();
+  }
+
+  function updatePlay(){
+    var i = curIdx();
+    var done = S.played[i];
+    playBtn.classList.remove("playing","done");
+    if(S.view === "blank"){
+      playBtn.disabled = playing;
+      playBtn.textContent = playing ? "🔊" : "▶";
+      if(playing) playBtn.classList.add("playing");
+      return;
+    }
+    if(playing){ playBtn.disabled = true; playBtn.textContent = "🔊"; playBtn.classList.add("playing"); return; }
+    if(done){ playBtn.disabled = true; playBtn.textContent = "✓"; playBtn.classList.add("done"); return; }
+    playBtn.disabled = false; playBtn.textContent = "▶";
+  }
+
+  function play(){
+    if(playing) return;
+    var i = curIdx();
+    if(S.view === "mc" && S.played[i]) return;
+    if(PAIRED_1617 && S.view === "mc" && i === 15 && pairPlayCount === 0) pairPlayCount = 1;
+    playing = true;
+    blockReason = "";
+    tname.textContent = trackName(i);
+    if(au.ended || !(au.currentTime > 0 && au.paused)){ try { au.currentTime = 0; } catch(e){} }
+    var p = au.play();
+    if(p && p.catch){
+      p.catch(function(){
+        playing = false;
+        blockReason = "tap";
+        updatePlay(); renderFoot();
+      });
+    }
+    updatePlay(); renderFoot();
+  }
+
+  au.addEventListener("ended", function(){
+    if(PAIRED_1617 && S.view === "mc" && curTrack === 15 && pairPlayCount < 2){
+      pairPlayCount = 2;
+      tname.textContent = trackName(15);
+      try { au.currentTime = 0; } catch(e){}
+      var p2 = au.play();
+      if(p2 && p2.catch){
+        p2.catch(function(){
+          playing = false;
+          blockReason = "tap";
+          tname.textContent = trackName(15) + " · ▶ 터치";
+          updatePlay(); renderFoot();
+        });
+      }
+      updatePlay(); renderFoot();
+      return;
+    }
+    playing = false;
+    if(curTrack >= 0 && S.view === "mc"){
+      S.played[curTrack] = true;
+      if(PAIRED_1617 && curTrack === 15) S.played[16] = true;
+    }
+    if(curTrack >= 0 && S.view === "blank"){
+      S.blankPlayed[curTrack] = true;
+    }
+    updatePlay(); renderFoot(); maybeAdvance();
+  });
+  au.addEventListener("error", function(){
+    playing = false; blockReason = "error"; updatePlay(); renderFoot();
+  });
+  au.addEventListener("pause", function(){
+    if(!au.ended && playing){
+      playing = false;
+      blockReason = "tap";
+      var i = curIdx();
+      tname.textContent = trackName(i) + " · ▶ 터치";
+      updatePlay(); renderFoot();
+    }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && (S.view === "mc" || S.view === "blank")){
+      var i = curIdx();
+      if(au.ended && playing){
+        playing = false;
+        if(S.view === "mc"){ S.played[i] = true; if(PAIRED_1617 && i === 15) S.played[16] = true; }
+        if(S.view === "blank"){ S.blankPlayed[i] = true; }
+        updatePlay(); renderFoot(); maybeAdvance();
+      } else if(playing && au.paused){
+        playing = false;
+        blockReason = "tap";
+        tname.textContent = trackName(i) + " · ▶ 터치";
+        updatePlay(); renderFoot();
+      }
+    }
+  });
+  playBtn.addEventListener("click", function(){ play(); });
+
+  /* ── 이미지 확대 ───────────────────────── */
+  var ov = $("ov"), ovimg = $("ovimg");
+  function openOverlay(src, alt){
+    ovimg.src = src; ovimg.alt = alt || "";
+    ov.classList.add("on");
+  }
+  ov.addEventListener("click", function(){ ov.classList.remove("on"); });
+
+  /* ── flow ──────────────────────────────── */
+  function maybeAdvance(){
+    if(S.view !== "mc" || advancing) return;
+    if(!S.played[S.idx]) return;
+    if(S.ans[S.idx] === null) return;
+    if(S.idx < N - 1){
+      S.idx++;
+      render();
+      autoplay();
+    } else {
+      advancing = true;
+      renderFoot();
+      setTimeout(function(){
+        advancing = false;
+        computeWrong(); S.view = "mid"; render();
+      }, 220);
+    }
+  }
+
+  function autoplay(){
+    var i = curIdx();
+    if(S.view === "mc"){
+      if(PAIRED_1617 && i === 16) return;
+      if(S.played[i]) return;
+      if(PAIRED_1617 && i === 15 && pairPlayCount === 0) pairPlayCount = 1;
+    } else if(S.view === "blank"){
+      if(S.graded[i] || S.blankPlayed[i]) return;
+    } else {
+      return;
+    }
+    playing = true;
+    blockReason = "";
+    tname.textContent = trackName(i);
+    try { au.currentTime = 0; } catch(e){}
+    var p = au.play();
+    if(p && p.catch){
+      p.catch(function(){
+        playing = false;
+        blockReason = "tap";
+        tname.textContent = trackName(i) + " · ▶ 터치";
+        updatePlay(); renderFoot();
+      });
+    }
+    updatePlay(); renderFoot();
+  }
+
+  function computeWrong(){
+    S.wrong = [];
+    for(var i = 0; i < N; i++){ if(S.ans[i] !== ITEMS[i].answer) S.wrong.push(i); }
+  }
+
+  function jump(i){
+    if(S.view !== "mc") return;
+    playing = false;
+    try { au.pause(); } catch(e){}
+    S.idx = i; render();
+    if(!S.played[i]) setTimeout(autoplay, 300);
+  }
+
+  /* ── render: shared ────────────────────── */
+  function renderDots(){
+    dots.innerHTML = "";
+    dots.style.display = "none";
+    return;
+    if(S.view === "mc" || S.view === "mid" || S.view === "final"){
+      for(var i = 0; i < N; i++){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "dot"; b.textContent = i + 1;
+        if(S.view === "mc"){
+          if(i === S.idx) b.classList.add("now");
+          else if(S.ans[i] !== null || S.played[i]) b.classList.add("done");
+          b.addEventListener("click", (function(k){ return function(){ jump(k); }; })(i));
+        } else {
+          b.classList.add("off");
+          if(S.view !== "final" && S.ans[i] !== null && S.ans[i] !== ITEMS[i].answer) b.classList.add("wrongish");
+        }
+        dots.appendChild(b);
+      }
+    } else {
+      S.wrong.forEach(function(q, pos){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "dot p2";
+        b.textContent = (q + 1);
+        if(pos === S.idx) b.classList.add("now");
+        else if(S.graded[q]) b.classList.add("done");
+        b.addEventListener("click", function(){ toBlank(pos); });
+        dots.appendChild(b);
+      });
+    }
+  }
+
+  function renderFoot(){
+    foot.innerHTML = "";
+    if(S.view === "mc"){
+      if(blockReason === "error"){
+        foot.style.display = "";
+        var err = document.createElement("div");
+        err.className = "hint";
+        err.textContent = "음원을 불러오지 못했습니다 · 새로고침 해 주세요";
+        foot.appendChild(err);
+      } else {
+        foot.style.display = "none";
+      }
+      return;
+    }
+    foot.style.display = "";
+    if(S.view === "mid"){
+      var go = document.createElement("button");
+      go.type = "button";
+      if(S.wrong.length > 0){
+        go.className = "btn go";
+        go.textContent = "틀린 " + S.wrong.length + "문제 빈칸 복습 →";
+        go.addEventListener("click", function(){ toBlank(0); });
+      } else {
+        go.className = "btn primary";
+        go.textContent = "결과 확인하기 →";
+        go.addEventListener("click", function(){ S.view = "final"; render(); });
+      }
+      foot.appendChild(go);
+      return;
+    }
+    if(S.view === "blank"){
+      var q = S.wrong[S.idx];
+      var it = ITEMS[q];
+      if(!S.graded[q]){
+        var filled = S.slots[q].every(function(v){ return v !== null; });
+        var hasAny = S.slots[q].some(function(v){ return v !== null; });
+        var ready = filled && S.blankPlayed[q];
+        var row = document.createElement("div");
+        row.className = "footrow";
+        var eb = document.createElement("button");
+        eb.type = "button"; eb.className = "btn ghost";
+        eb.textContent = "정답 지우기";
+        eb.disabled = !hasAny;
+        eb.addEventListener("click", function(){ eraseLastBlank(q); });
+        var cb = document.createElement("button");
+        cb.type = "button"; cb.className = "btn primary";
+        cb.textContent = (filled && !S.blankPlayed[q]) ? "음원 끝난 후 확인" : "정답 확인";
+        cb.disabled = !ready;
+        cb.addEventListener("click", function(){ gradeBlank(q); });
+        row.appendChild(eb);
+        row.appendChild(cb);
+        foot.appendChild(row);
+      } else {
+        var nb = document.createElement("button");
+        nb.type = "button"; nb.className = "btn primary";
+        if(S.idx < S.wrong.length - 1){
+          var nxt = S.wrong[S.idx + 1] + 1;
+          nb.textContent = "다음 오답 (" + nxt + "번) →";
+          nb.addEventListener("click", function(){ toBlank(S.idx + 1); });
+        } else {
+          nb.textContent = "결과 확인하기 🎉";
+          nb.addEventListener("click", function(){ S.view = "final"; render(); });
+        }
+        foot.appendChild(nb);
+      }
+      return;
+    }
+  }
+
+  function toBlank(pos){
+    S.view = "blank"; S.idx = pos; S.active = 0;
+    setTrackInstant(S.wrong[pos]);
+    render();
+    autoplay();
+  }
+
+  function setTrackInstant(i){
+    curTrack = i; playing = false;
+    playing = false;
+    try { au.pause(); } catch(e){}
+    au.src = "audio/" + ITEMS[i].file; au.load();
+    tname.textContent = trackName(i);
+    updatePlay();
+  }
+
+  /* ── render: MC ────────────────────────── */
+  function renderMC(){
+    var it = ITEMS[S.idx];
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var p = document.createElement("p");
+    p.className = "qprompt"; p.innerHTML = formatPromptHtml(it.num, it.prompt);
+    card.appendChild(p);
+
+    if(it.image){
+      var w = document.createElement("div");
+      w.className = "imgwrap";
+      var img = document.createElement("img");
+      img.src = it.image; img.alt = it.imageAlt || "";
+      w.appendChild(img); card.appendChild(w);
+      w.addEventListener("click", function(){ openOverlay(it.image, it.imageAlt || ""); });
+      var ih = document.createElement("div");
+      ih.className = "imghint"; ih.textContent = "그림을 누르면 크게 볼 수 있어요";
+      card.appendChild(ih);
+    }
+
+    if(it.optionsHidden){
+      var row = document.createElement("div");
+      row.className = "pickrow";
+      it.options.forEach(function(o, k){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "pick" + (S.ans[S.idx] === k ? " sel" : "");
+        b.textContent = o;
+        b.addEventListener("click", (function(kk){ return function(){ pick(kk); }; })(k));
+        row.appendChild(b);
+      });
+      card.appendChild(row);
+    } else {
+      var list = document.createElement("div");
+      list.className = "opts";
+      it.options.forEach(function(o, k){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "opt" + (S.ans[S.idx] === k ? " sel" : "");
+        var m = document.createElement("span"); m.className = "m"; m.textContent = "①②③④⑤".charAt(k);
+        var t = document.createElement("span"); t.textContent = o;
+        b.appendChild(m); b.appendChild(t);
+        b.addEventListener("click", (function(kk){ return function(){ pick(kk); }; })(k));
+        list.appendChild(b);
+      });
+      card.appendChild(list);
+    }
+
+    main.innerHTML = "";
+    main.appendChild(card);
+  }
+
+  function pick(k){
+    if(S.view !== "mc") return;
+    if(advancing) return;
+    S.ans[S.idx] = k;
+    render();
+    maybeAdvance();
+  }
+
+  /* ── render: 중간 채점 ──────────────────── */
+  function renderMid(){
+    var ok = N - S.wrong.length;
+    var pct = Math.round(ok / N * 100);
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var sc = document.createElement("div");
+    sc.className = "score";
+    sc.innerHTML = '<div class="lab">1부 · 듣기 1차 채점</div>' +
+      '<div class="big">' + ok + " / " + N + "</div>" +
+      '<div class="sub">' + pct + "점 · " + (S.wrong.length ? "오답 " + S.wrong.length + "문항" : "전 문항 정답") + "</div>";
+    card.appendChild(sc);
+
+    var omr = document.createElement("div");
+    omr.className = "omr";
+    for(var i = 0; i < N; i++){
+      var c = document.createElement("div");
+      var right = S.ans[i] === ITEMS[i].answer;
+      c.className = "cell " + (right ? "o" : "x");
+      c.textContent = (i + 1) + (right ? " O" : " X");
+      omr.appendChild(c);
+    }
+    card.appendChild(omr);
+
+    var wl = document.createElement("div");
+    wl.className = "wrongline" + (S.wrong.length ? "" : " none");
+    wl.textContent = S.wrong.length
+      ? "틀린 번호 " + S.wrong.map(function(i){ return (i + 1) + "번"; }).join(", ") + " → 빈칸 복습으로 이어집니다"
+      : "틀린 문제가 없습니다. 그대로 결과를 제출하세요!";
+    card.appendChild(wl);
+
+    main.innerHTML = "";
+    main.appendChild(card);
+  }
+
+  /* ── render: 빈칸 복습 ──────────────────── */
+  function renderBlank(){
+    var q = S.wrong[S.idx];
+    var it = ITEMS[q];
+    var slots = S.slots[q];
+    var graded = S.graded[q];
+
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var dlg = document.createElement("div");
+    dlg.className = "dlg";
+    it.turns.forEach(function(turn){
+      var row = document.createElement("div");
+      row.className = "turn";
+      var sp = document.createElement("span");
+      sp.className = "spk" + (turn[0] === "W" ? " w" : "");
+      sp.textContent = turn[0];
+      var p = document.createElement("p");
+      var re = /\{(\d+)\}/g, last = 0, m;
+      while((m = re.exec(turn[1])) !== null){
+        p.appendChild(document.createTextNode(turn[1].slice(last, m.index)));
+        var bi = parseInt(m[1], 10);
+        var s = document.createElement("span");
+        s.className = "slot";
+        var val = slots[bi];
+        if(graded){
+          s.textContent = it.blanks[bi];
+          s.classList.add(val === it.blanks[bi] ? "ok" : "no");
+        } else if(val){
+          s.textContent = val; s.classList.add("filled");
+        } else {
+          s.textContent = "(" + (bi + 1) + ")";
+          if(bi === S.active) s.classList.add("on");
+        }
+        s.addEventListener("click", (function(k){ return function(){
+          if(graded) return;
+          if(slots[k]){ slots[k] = null; S.fillOrder[q] = S.fillOrder[q].filter(function(x){ return x !== k; }); }
+          S.active = k; render();
+        }; })(bi));
+        p.appendChild(s);
+        last = m.index + m[0].length;
+      }
+      p.appendChild(document.createTextNode(turn[1].slice(last)));
+      row.appendChild(sp); row.appendChild(p);
+      dlg.appendChild(row);
+    });
+
+    if(graded){
+      var okc = 0;
+      slots.forEach(function(v, i){ if(v === it.blanks[i]) okc++; });
+      var fb = document.createElement("div");
+      fb.className = "fb " + (okc === it.blanks.length ? "ok" : "no");
+      fb.textContent = okc === it.blanks.length
+        ? "빈칸 " + okc + "/" + it.blanks.length + " 전부 정답!"
+        : "빈칸 " + okc + "/" + it.blanks.length + " 정답 · 빨간 칸은 바른 단어입니다";
+      dlg.appendChild(fb);
+
+      var tr = document.createElement("div");
+      tr.className = "trans";
+      var tt = document.createElement("div");
+      tt.className = "tt"; tt.textContent = "우리말 해석";
+      tr.appendChild(tt);
+      it.ko.forEach(function(line){
+        var d = document.createElement("div");
+        d.className = "tr";
+        var b = document.createElement("b"); b.textContent = line[0];
+        var t = document.createElement("span"); t.textContent = line[1];
+        d.appendChild(b); d.appendChild(t);
+        tr.appendChild(d);
+      });
+      dlg.appendChild(tr);
+    }
+
+    card.appendChild(dlg);
+
+    if(!graded){
+      var bank = document.createElement("div");
+      bank.className = "bank";
+      var chips = document.createElement("div");
+      chips.className = "chips";
+      it.bank.forEach(function(w){
+        var c = document.createElement("button");
+        c.type = "button"; c.className = "chip" + (slots.indexOf(w) >= 0 ? " used" : "");
+        c.textContent = w;
+        c.addEventListener("click", function(){ fillBlank(w); });
+        chips.appendChild(c);
+      });
+      bank.appendChild(chips);
+      card.appendChild(bank);
+    }
+
+    main.innerHTML = "";
+    main.appendChild(card);
+  }
+
+  function fillBlank(w){
+    var q = S.wrong[S.idx];
+    var slots = S.slots[q];
+    if(S.graded[q]) return;
+    if(slots.indexOf(w) >= 0) return;
+    var t = S.active;
+    if(slots[t] !== null){
+      t = slots.indexOf(null);
+      if(t === -1) return;
+    }
+    slots[t] = w;
+    S.fillOrder[q].push(t);
+    var next = slots.indexOf(null, t + 1);
+    if(next === -1) next = slots.indexOf(null);
+    S.active = next === -1 ? t : next;
+    render();
+  }
+
+
+  function eraseLastBlank(q){
+    if(S.graded[q]) return;
+    var slots = S.slots[q], ord = S.fillOrder[q], target = -1;
+    while(ord.length > 0){
+      var cand = ord.pop();
+      if(slots[cand] !== null){ target = cand; break; }
+    }
+    if(target === -1){
+      for(var i = slots.length - 1; i >= 0; i--){
+        if(slots[i] !== null){ target = i; break; }
+      }
+    }
+    if(target === -1) return;
+    slots[target] = null;
+    S.active = target;
+    render();
+  }
+
+  function gradeBlank(q){
+    S.graded[q] = true;
+    if(S.idx < S.wrong.length - 1) S.active = 0;
+    render();
+  }
+
+  /* ── render: 최종 ──────────────────────── */
+  function renderFinal(){
+    var ok = N - S.wrong.length;
+    var pct = Math.round(ok / N * 100);
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var sc = document.createElement("div");
+    sc.className = "score";
+    sc.innerHTML = '<div class="lab">숙제 완료</div>' +
+      '<div class="big">' + pct + "점</div>" +
+      '<div class="sub">' + N + '문항 중 ' + ok + "문항 정답" + (S.wrong.length ? " · 오답 복습까지 마쳤습니다" : " · 만점입니다!") + "</div>";
+    card.appendChild(sc);
+
+    var body = document.createElement("div");
+    body.className = "fin";
+
+    var pre = document.createElement("pre");
+    pre.className = "pre";
+    pre.textContent = resultText();
+    body.appendChild(pre);
+
+    var note = document.createElement("div");
+    note.className = "note";
+    note.textContent = "복사할 필요 없이 아래 버튼을 눌러 구글 폼에 이름만 적고 [제출]하세요!";
+    body.appendChild(note);
+
+
+
+    card.appendChild(body);
+    main.innerHTML = "";
+    main.appendChild(card);
+  }
+
+  function resultText(){
+    var ok = N - S.wrong.length;
+    var pct = Math.round(ok / N * 100);
+    var wrongNums = S.wrong.length ? S.wrong.map(function(i){ return (i + 1) + "번"; }).join(", ") : "없음(만점)";
+    var review = S.wrong.length
+      ? S.wrong.map(function(q){
+          var it = ITEMS[q], c = 0;
+          S.slots[q].forEach(function(v, i){ if(v === it.blanks[i]) c++; });
+          return (q + 1) + "번 " + c + "/" + it.blanks.length;
+        }).join(", ")
+      : "해당 없음";
+    return "[실전듣기문제 · 고등 레벨 4 (3회)]\n" +
+      "· 1차 듣기: " + ok + "/" + N + " (" + pct + "점)\n" +
+      "· 오답 번호: " + wrongNums + "\n" +
+      "· 빈칸 복습: " + review;
+  }
+
+  /* ── render dispatch ───────────────────── */
+  function render(){
+    var appEl = document.querySelector(".app"); if(appEl) appEl.classList.toggle("blank-mode", S.view === "blank");
+    renderDots();
+    var hideAudio = (S.view === "mid" || S.view === "final" || (S.view === "mc" && PAIRED_1617 && S.idx === 16));
+    audiobar.style.display = hideAudio ? "none" : "flex";
+    var ff = $("finalFoot"); if(ff) ff.style.display = (S.view === "final") ? "block" : "none";
+    if(S.view === "mc"){
+      if(PAIRED_1617 && S.idx === 16){
+        S.played[16] = true;
+      } else if(curTrack !== S.idx){
+        setTrack(S.idx);
+      }
+      renderMC();
+    } else if(S.view === "mid"){
+      renderMid();
+    } else if(S.view === "blank"){
+      renderBlank();
+    } else {
+      audiobar.style.display = "none";
+      renderFinal();
+    }
+    updatePlay();
+    renderFoot();
+  }
+
+  /* 은행 단어 섞기 (문항별 고정) */
+  ITEMS.forEach(function(it){
+    var a = it.words.slice(), seed = it.num * 7919;
+    for(var i = a.length - 1; i > 0; i--){
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      var j = seed % (i + 1);
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    it.bank = a;
+  });
+
+  S.active = 0;
+  render();
+  setTimeout(autoplay, 700);
+})();
+</script>
+</body>
+</html>
