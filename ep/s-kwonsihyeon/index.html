@@ -918,8 +918,8 @@
     var sc = document.createElement("div");
     sc.className = "score";
     sc.innerHTML = '<div class="lab">1부 문제 풀이 완료</div>' +
-      '<div class="big">' + pct + "점</div>" +
-      '<div class="sub">' + N + '문항 중 ' + ok + "문항 정답" + (S.wrong.length ? " · 오답 " + S.wrong.length + "문항" : " · 만점입니다!") + "</div>";
+      '<div id="submitHeadline" style="font-size:21px;font-weight:800;color:#15803d;margin:8px 0 6px;line-height:1.35;">선생님께 제출되었습니다</div>' +
+      '<div class="sub" style="font-size:14.5px;font-weight:700;color:var(--ink);">아래에서 스스로 틀린 부분을 학습해 보세요!</div>';
     card.appendChild(sc);
 
     var body = document.createElement("div");
@@ -975,24 +975,7 @@
     }
     body.appendChild(wbox);
 
-    var note = document.createElement("div");
-    note.className = "note";
-    note.style.marginTop = "14px";
-    note.style.lineHeight = "1.6";
-    var nLine1 = document.createElement("div");
-    nLine1.style.color = "#15803d";
-    nLine1.style.fontSize = "16px";
-    nLine1.style.fontWeight = "800";
-    nLine1.textContent = "선생님께 결과가 자동 제출되었어요.";
-    var nLine2 = document.createElement("div");
-    nLine2.style.color = "var(--ink)";
-    nLine2.style.fontSize = "15px";
-    nLine2.style.fontWeight = "700";
-    nLine2.style.marginTop = "2px";
-    nLine2.textContent = "아래에서 스스로 틀린 부분을 학습해 보세요!";
-    note.appendChild(nLine1);
-    note.appendChild(nLine2);
-    body.appendChild(note);
+
 
     var subBtn = document.getElementById("silentSubmitBtn");
     var subStat = document.getElementById("submitStatus");
@@ -1016,8 +999,7 @@
         saveState();
         hideSubmitBar();
       }).catch(function(){
-        nLine1.textContent = "인터넷 연결 문제로 자동 제출이 안 됐어요.";
-        nLine1.style.color = "var(--wrong)";
+        var sh=document.getElementById("submitHeadline"); if(sh){ sh.textContent="인터넷 연결 문제로 자동 제출이 안 됐어요"; sh.style.color="var(--wrong)"; }
         showRetryBar();
       });
     }
