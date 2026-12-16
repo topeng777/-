@@ -860,6 +860,7 @@
     }
     updatePlay();
     renderFoot();
+    if(typeof saveState === "function") saveState();
   }
 
   /* 은행 단어 섞기 (문항별 고정) */
@@ -873,6 +874,19 @@
     it.bank = a;
   });
 
+  var STORE_KEY = "topeng_state_" + (location.pathname || document.title);
+  function saveState(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){}
+  }
+  try{
+    var _sv = localStorage.getItem(STORE_KEY);
+    if(_sv){
+      var _p = JSON.parse(_sv);
+      if(_p && typeof _p === "object" && Array.isArray(_p.ans) && _p.ans.length === N){
+        for(var _k in _p){ if(Object.prototype.hasOwnProperty.call(_p, _k)) S[_k] = _p[_k]; }
+      }
+    }
+  }catch(e){}
   S.active = 0;
   render();
   setTimeout(autoplay, 700);
