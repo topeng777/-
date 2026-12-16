@@ -994,10 +994,10 @@
     var subBtn = document.getElementById("silentSubmitBtn");
     var subStat = document.getElementById("submitStatus");
     function hideSubmitBar(){
-      if(ELS.finalFoot) ELS.finalFoot.style.display = "none";
+      var ff=$("finalFoot"); if(ff) ff.style.display = "none";
     }
     function showRetryBar(){
-      if(ELS.finalFoot) ELS.finalFoot.style.display = "none";
+      var ff=$("finalFoot"); if(ff) ff.style.display = "flex";
       if(subBtn){ subBtn.disabled = false; subBtn.textContent = "숙제 제출하기 (다시 시도)"; }
       if(subStat){ subStat.style.display="block"; subStat.style.color="var(--wrong)"; subStat.textContent="전송이 안 됐어요. 위 버튼을 눌러 주세요."; }
     }
@@ -1104,7 +1104,7 @@
     renderDots();
     var hideAudio = (S.view === "mid" || S.view === "final" || (S.view === "mc" && PAIRED_1617 && S.idx === 16));
     audiobar.style.display = hideAudio ? "none" : "flex";
-    var ff = $("finalFoot"); if(ff) ff.style.display = (S.view === "final") ? "block" : "none";
+    var ff = $("finalFoot"); if(ff) ff.style.display = "none";
     if(S.view === "mc"){
       if(PAIRED_1617 && S.idx === 16){
         S.played[16] = true;
