@@ -981,11 +981,14 @@
     note.style.lineHeight = "1.6";
     var nLine1 = document.createElement("div");
     nLine1.style.color = "#15803d";
-    nLine1.style.fontWeight = "700";
+    nLine1.style.fontSize = "16px";
+    nLine1.style.fontWeight = "800";
     nLine1.textContent = "선생님께 결과가 자동 제출되었어요.";
     var nLine2 = document.createElement("div");
     nLine2.style.color = "var(--ink)";
+    nLine2.style.fontSize = "15px";
     nLine2.style.fontWeight = "700";
+    nLine2.style.marginTop = "2px";
     nLine2.textContent = "아래에서 스스로 틀린 부분을 학습해 보세요!";
     note.appendChild(nLine1);
     note.appendChild(nLine2);
