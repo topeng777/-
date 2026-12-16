@@ -1121,7 +1121,7 @@
     it.bank = a;
   });
 
-  var STORE_KEY = "topeng_state_" + (location.pathname || document.title);
+  var STORE_KEY = "topeng_state_v2_" + (location.pathname || document.title);
   function saveState(){
     try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){}
   }
