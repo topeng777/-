@@ -66,6 +66,16 @@
   }
   .nav-btn:hover:not(:disabled){background:#e6ecf7}
   .nav-btn:disabled{opacity:.35;cursor:default}
+  .copy-btn{
+    height:32px;padding:0 10px;border-radius:8px;
+    background:var(--brand-soft);color:var(--brand);
+    font-size:12.5px;font-weight:700;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
+    transition:background .15s ease,color .15s ease;
+  }
+  .copy-btn:hover:not(:disabled){background:#dce6ff}
+  .copy-btn:disabled{opacity:.35;cursor:default;background:#f1f4fa;color:#9aa6b8}
+  .copy-btn.ok{background:#16a34a;color:#fff}
 
   /* ---------- sidebar ---------- */
   .sidebar{
@@ -253,6 +263,7 @@
     <button class="nav-btn" id="prevBtn" aria-label="이전 회차" disabled>‹</button>
     <span class="now-title empty" id="nowTitle">회차를 선택하세요</span>
     <button class="nav-btn" id="nextBtn" aria-label="다음 회차" disabled>›</button>
+    <button class="copy-btn" id="copyBtn" aria-label="이 회차만 링크 복사" disabled>링크 복사</button>
   </div>
 </header>
 
@@ -500,7 +511,34 @@
     var i=flatIndex();
     prevBtn.disabled = i<=0;
     nextBtn.disabled = i<0 || i>=TOTAL-1;
+    copyBtn.disabled = i<0;
   }
+  var copyTimer=null;
+  copyBtn.addEventListener('click',function(){
+    if(!current) return;
+    var url=new URL('ep/'+key(current.l,current.e)+'/', location.href).href;
+    function done(){
+      copyBtn.classList.add('ok');
+      copyBtn.textContent='복사됨!';
+      clearTimeout(copyTimer);
+      copyTimer=setTimeout(function(){
+        copyBtn.classList.remove('ok');
+        copyBtn.textContent='링크 복사';
+      },1800);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done, fallback);
+    }else{
+      fallback();
+    }
+    function fallback(){
+      var ta=document.createElement('textarea');
+      ta.value=url; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){}
+      document.body.removeChild(ta);
+    }
+  });
   function step(d){
     var i=flatIndex(); if(i<0) return;
     var n=i+d;
