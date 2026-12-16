@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#132a63">
-<title>탑잉글리쉬 · 고등 실전 영어듣기</title>
+<title>탑잉글리쉬 · 고등 실전·연습 영어듣기</title>
 <style>
   :root{
     --brand:#1f4fd8;
@@ -249,6 +249,13 @@
     .tiles{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
     .tile{padding:11px 4px;font-size:13px}
   }
+
+  /* ---------- 실전·연습 트랙 ---------- */
+  .side-body .side-label.second{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  .track-sec{margin-bottom:26px}
+  .track-sec .sec-head{margin-bottom:10px}
+  .track-sec .sec-note{font-size:12px;font-weight:600;color:var(--muted);margin-left:auto}
+  .track-sec .chips{margin-bottom:12px}
 </style>
 </head>
 <body class="side-hidden">
@@ -258,7 +265,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     <span>메뉴</span>
   </button>
-  <div class="brand-mini"><b>탑잉글리쉬</b><span>고등 실전 영어듣기</span></div>
+  <div class="brand-mini"><b>탑잉글리쉬</b><span>고등 실전·연습 영어듣기</span></div>
   <div class="now">
     <button class="nav-btn" id="prevBtn" aria-label="이전 회차" disabled>‹</button>
     <span class="now-title empty" id="nowTitle">회차를 선택하세요</span>
@@ -271,13 +278,15 @@
   <div class="side-head">
     <div class="logo">
       <h1>탑잉글리쉬</h1>
-      <p>고등 실전 영어듣기 · 레벨 1~6</p>
+      <p>고등 실전·연습 영어듣기 · 레벨 1~6</p>
     </div>
     <button class="side-close" id="sideClose" aria-label="메뉴 닫기">✕</button>
   </div>
   <nav class="side-body" id="sideBody">
     <div class="side-label">고등 실전</div>
     <div id="levelList"></div>
+    <div class="side-label second">고등 연습</div>
+    <div id="pracLevelList"></div>
   </nav>
 </aside>
 
@@ -290,16 +299,15 @@
   <section class="welcome" id="welcome">
     <div class="wrap">
       <div class="hero">
-        <h2>고등 실전 영어듣기 120회차</h2>
-        <p>왼쪽 메뉴에서 <b>레벨을 눌러 펼친 뒤 회차</b>를 고르세요. 레벨 1~6, 각 20회입니다.<br>
-           한 번 고른 회차는 주소로도 열 수 있습니다 — <b>#lv1-ep01</b> 처럼.</p>
+        <h2>고등 영어듣기 실전·연습 240회차</h2>
+        <p>왼쪽 메뉴에서 <b>레벨을 눌러 펼친 뒤 회차</b>를 고르세요. <b>고등 실전</b> 120회차와 <b>고등 연습</b> 120회차, 레벨 1~6 각 20회입니다.<br>
+           한 번 고른 회차는 주소로도 열 수 있습니다 — <b>#lv1-ep01</b>, <b>#prac-lv1-ep01</b> 처럼.</p>
       </div>
-      <div class="chips" id="chips"></div>
-      <div id="levelCards"></div>
+      <div id="welcomeTracks"></div>
       <div id="episodePanel" class="hidden">
         <div class="sec-head">
           <button class="back" id="backBtn">‹ 레벨 선택</button>
-          <h3 id="panelTitle">고등 레벨 1</h3>
+          <h3 id="panelTitle">고등 실전 레벨 1</h3>
         </div>
         <div class="tiles" id="tiles"></div>
       </div>
@@ -310,68 +318,74 @@
 <script>
 (function(){
   "use strict";
-  var LEVELS=[1,2,3,4,5,6], PER=20, TOTAL=LEVELS.length*PER;
+  var LEVELS=[1,2,3,4,5,6], PER=20;
+  var TRACKS=[
+    {id:"real", name:"고등 실전", prefix:""},
+    {id:"prac", name:"고등 연습", prefix:"prac-"}
+  ];
+  var PER_TRACK=LEVELS.length*PER, TOTAL=TRACKS.length*PER_TRACK;
   var body=document.body,
       sidebar=document.getElementById('sidebar'),
       menuBtn=document.getElementById('menuBtn'),
       sideClose=document.getElementById('sideClose'),
       backdrop=document.getElementById('backdrop'),
       levelList=document.getElementById('levelList'),
+      pracLevelList=document.getElementById('pracLevelList'),
       player=document.getElementById('player'),
       loader=document.getElementById('loader'),
       welcome=document.getElementById('welcome'),
       nowTitle=document.getElementById('nowTitle'),
       prevBtn=document.getElementById('prevBtn'),
       nextBtn=document.getElementById('nextBtn'),
-      chips=document.getElementById('chips'),
-      levelCards=document.getElementById('levelCards'),
+      copyBtn=document.getElementById('copyBtn'),
+      welcomeTracks=document.getElementById('welcomeTracks'),
       episodePanel=document.getElementById('episodePanel'),
       panelTitle=document.getElementById('panelTitle'),
       tiles=document.getElementById('tiles'),
       backBtn=document.getElementById('backBtn');
 
-  var current=null; // {l:1,e:1}
+  var current=null; // {t:0|1, l:1..6, e:1..20}
 
   function isMobile(){ return window.matchMedia('(max-width:767px)').matches; }
   function pad(n){ return (n<10?'0':'')+n; }
-  function key(l,e){ return 'lv'+l+'-ep'+pad(e); }
-  function label(l,e){ return '고등 레벨 '+l+' · '+e+'회'; }
-  function path(l,e){ return 'ep/lv'+l+'-ep'+pad(e)+'/index.html'; }
+  function key(t,l,e){ return TRACKS[t].prefix+'lv'+l+'-ep'+pad(e); }
+  function label(t,l,e){ return TRACKS[t].name+' 레벨 '+l+' · '+e+'회'; }
+  function path(t,l,e){ return 'ep/'+key(t,l,e)+'/index.html'; }
 
   /* ---------- sidebar ---------- */
   function buildSidebar(){
-    var frag=document.createDocumentFragment();
-    LEVELS.forEach(function(l){
-      var box=document.createElement('div');
-      box.className='lv'; box.id='group-'+l;
-      box.innerHTML=
-        '<button class="lv-head" type="button" data-lv="'+l+'" aria-expanded="false">'+
-          '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'+
-          '<span>고등 레벨 '+l+'</span>'+
-          '<span class="count">'+PER+'회</span>'+
-        '</button>'+
-        '<div class="lv-panel">';
-      var panel=box.querySelector('.lv-panel');
-      for(var e=1;e<=PER;e++){
-        var b=document.createElement('button');
-        b.type='button'; b.className='ep'; b.dataset.lv=l; b.dataset.ep=e;
-        b.innerHTML='<span class="num">'+e+'회</span><span class="dot">›</span>';
-        panel.appendChild(b);
-      }
-      frag.appendChild(box);
-    });
-    levelList.appendChild(frag);
-
-    levelList.addEventListener('click',function(ev){
-      var head=ev.target.closest('.lv-head');
-      if(head){ toggleLevel(+head.dataset.lv); return; }
-      var ep=ev.target.closest('.ep');
-      if(ep){ selectEpisode(+ep.dataset.lv,+ep.dataset.ep,true); }
+    TRACKS.forEach(function(tr, ti){
+      var list = ti===0 ? levelList : pracLevelList;
+      LEVELS.forEach(function(l){
+        var box=document.createElement('div');
+        box.className='lv'; box.id=tr.id+'-group-'+l;
+        box.innerHTML=
+          '<button class="lv-head" type="button" data-t="'+ti+'" data-lv="'+l+'" aria-expanded="false">'+
+            '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'+
+            '<span>'+tr.name+' 레벨 '+l+'</span>'+
+            '<span class="count">'+PER+'회</span>'+
+          '</button>'+
+          '<div class="lv-panel"></div>';
+        var panel=box.querySelector('.lv-panel');
+        for(var e=1;e<=PER;e++){
+          var b=document.createElement('button');
+          b.type='button'; b.className='ep'; b.dataset.t=ti; b.dataset.lv=l; b.dataset.ep=e;
+          b.innerHTML='<span class="num">'+e+'회</span><span class="dot">›</span>';
+          panel.appendChild(b);
+        }
+        list.appendChild(box);
+      });
+      list.addEventListener('click',function(ev){
+        var head=ev.target.closest('.lv-head');
+        if(head){ toggleLevel(ti,+head.dataset.lv); return; }
+        var ep=ev.target.closest('.ep');
+        if(ep){ selectEpisode(ti,+ep.dataset.lv,+ep.dataset.ep,true); }
+      });
     });
   }
 
-  function toggleLevel(l,force){
-    var box=document.getElementById('group-'+l);
+  function toggleLevel(t,l,force){
+    var box=document.getElementById(TRACKS[t].id+'-group-'+l);
     if(!box) return;
     var open=box.classList.contains('open');
     var next=(typeof force==='boolean')?force:!open;
@@ -391,8 +405,11 @@
   function markActive(){
     var all=levelList.querySelectorAll('.ep.active');
     for(var i=0;i<all.length;i++) all[i].classList.remove('active');
+    var pall=pracLevelList.querySelectorAll('.ep.active');
+    for(var j=0;j<pall.length;j++) pall[j].classList.remove('active');
     if(current){
-      var el=levelList.querySelector('.ep[data-lv="'+current.l+'"][data-ep="'+current.e+'"]');
+      var list=current.t===0?levelList:pracLevelList;
+      var el=list.querySelector('.ep[data-lv="'+current.l+'"][data-ep="'+current.e+'"]');
       if(el){ el.classList.add('active'); scrollIntoView(el); }
     }
   }
@@ -411,78 +428,89 @@
 
   /* ---------- welcome ---------- */
   function buildWelcome(){
-    LEVELS.forEach(function(l){
-      var c=document.createElement('button');
-      c.type='button'; c.className='chip'; c.dataset.lv=l;
-      c.textContent='레벨 '+l;
-      chips.appendChild(c);
+    TRACKS.forEach(function(tr, ti){
+      var sec=document.createElement('section');
+      sec.className='track-sec';
+      sec.innerHTML=
+        '<div class="sec-head"><h3>'+tr.name+' 영어듣기</h3>'+
+          '<span class="sec-note">'+(ti===0?'실전 17문항':'연습 5문항 + 빈칸 복습')+' · 레벨 1~6, 각 '+PER+'회</span></div>'+
+        '<div class="chips"></div>'+
+        '<div class="grid"></div>';
+      var chipsEl=sec.querySelector('.chips');
+      var cardsEl=sec.querySelector('.grid');
+      LEVELS.forEach(function(l){
+        var c=document.createElement('button');
+        c.type='button'; c.className='chip'; c.dataset.t=ti; c.dataset.lv=l;
+        c.textContent='레벨 '+l;
+        chipsEl.appendChild(c);
 
-      var card=document.createElement('button');
-      card.type='button'; card.className='card'; card.dataset.lv=l;
-      card.innerHTML='<div class="k">LEVEL '+l+'</div>'+
-        '<div class="t">고등 레벨 '+l+'</div>'+
-        '<div class="s">1회 ~ '+PER+'회</div>'+
-        '<div class="bar"><i style="width:'+(l*7)+'%"></i></div>';
-      levelCards.appendChild(card);
-    });
-    levelCards.className='grid';
-    chips.addEventListener('click',function(ev){
-      var t=ev.target.closest('.chip'); if(t) showLevel(+t.dataset.lv);
-    });
-    levelCards.addEventListener('click',function(ev){
-      var t=ev.target.closest('.card'); if(t) showLevel(+t.dataset.lv);
+        var card=document.createElement('button');
+        card.type='button'; card.className='card'; card.dataset.t=ti; card.dataset.lv=l;
+        card.innerHTML='<div class="k">'+tr.name+' · LEVEL '+l+'</div>'+
+          '<div class="t">'+tr.name+' 레벨 '+l+'</div>'+
+          '<div class="s">1회 ~ '+PER+'회</div>'+
+          '<div class="bar"><i style="width:'+(l*7)+'%"></i></div>';
+        cardsEl.appendChild(card);
+      });
+      chipsEl.addEventListener('click',function(ev){
+        var t=ev.target.closest('.chip'); if(t) showLevel(ti,+t.dataset.lv);
+      });
+      cardsEl.addEventListener('click',function(ev){
+        var t=ev.target.closest('.card'); if(t) showLevel(ti,+t.dataset.lv);
+      });
+      welcomeTracks.appendChild(sec);
     });
     backBtn.addEventListener('click',function(){
       episodePanel.classList.add('hidden');
-      levelCards.classList.remove('hidden');
-      var on=chips.querySelectorAll('.chip.on');
+      welcomeTracks.classList.remove('hidden');
+      var on=welcomeTracks.querySelectorAll('.chip.on');
       for(var i=0;i<on.length;i++) on[i].classList.remove('on');
     });
     tiles.addEventListener('click',function(ev){
       var t=ev.target.closest('.tile');
-      if(t) selectEpisode(+t.dataset.lv,+t.dataset.ep,true);
+      if(t) selectEpisode(+t.dataset.t,+t.dataset.lv,+t.dataset.ep,true);
     });
   }
 
-  function showLevel(l){
-    var on=chips.querySelectorAll('.chip.on');
+  function showLevel(t,l){
+    var on=welcomeTracks.querySelectorAll('.chip.on');
     for(var i=0;i<on.length;i++) on[i].classList.remove('on');
-    var chip=chips.querySelector('.chip[data-lv="'+l+'"]');
+    var chip=welcomeTracks.querySelector('.chip[data-t="'+t+'"][data-lv="'+l+'"]');
     if(chip) chip.classList.add('on');
-    levelCards.classList.add('hidden');
+    welcomeTracks.classList.add('hidden');
     episodePanel.classList.remove('hidden');
-    panelTitle.textContent='고등 레벨 '+l;
+    panelTitle.textContent=TRACKS[t].name+' 레벨 '+l;
     tiles.innerHTML='';
     for(var e=1;e<=PER;e++){
       var b=document.createElement('button');
-      b.type='button'; b.className='tile'; b.dataset.lv=l; b.dataset.ep=e;
+      b.type='button'; b.className='tile'; b.dataset.t=t; b.dataset.lv=l; b.dataset.ep=e;
       b.textContent=e+'회';
       tiles.appendChild(b);
     }
-    toggleLevel(l,true);
+    toggleLevel(t,l,true);
   }
 
   /* ---------- episode ---------- */
-  function selectEpisode(l,e,push){
-    var h='#'+key(l,e);
+  function selectEpisode(t,l,e,push){
+    var h='#'+key(t,l,e);
     if(isMobile()) setSide(false);
     if(push!==false && location.hash!==h){
       location.hash=h;   // hashchange 가 loadEpisode 를 부른다
       return;
     }
-    loadEpisode(l,e);
+    loadEpisode(t,l,e);
   }
 
-  function loadEpisode(l,e){
-    current={l:l,e:e};
+  function loadEpisode(t,l,e){
+    current={t:t,l:l,e:e};
     welcome.classList.add('hide');
     player.classList.add('on');
     loader.classList.add('on');
-    player.src=path(l,e);
-    nowTitle.textContent=label(l,e);
+    player.src=path(t,l,e);
+    nowTitle.textContent=label(t,l,e);
     nowTitle.classList.remove('empty');
-    document.title=label(l,e)+' · 탑잉글리쉬';
-    toggleLevel(l,true);
+    document.title=label(t,l,e)+' · 탑잉글리쉬';
+    toggleLevel(t,l,true);
     markActive();
     updateNav();
     if(isMobile()) setSide(false);
@@ -496,7 +524,7 @@
     player.src='about:blank';
     nowTitle.textContent='회차를 선택하세요';
     nowTitle.classList.add('empty');
-    document.title='탑잉글리쉬 · 고등 실전 영어듣기';
+    document.title='탑잉글리쉬 · 고등 실전·연습 영어듣기';
     markActive();
     updateNav();
   }
@@ -505,7 +533,7 @@
 
   function flatIndex(){
     if(!current) return -1;
-    return (current.l-1)*PER+(current.e-1);
+    return current.t*PER_TRACK+(current.l-1)*PER+(current.e-1);
   }
   function updateNav(){
     var i=flatIndex();
@@ -516,7 +544,7 @@
   var copyTimer=null;
   copyBtn.addEventListener('click',function(){
     if(!current) return;
-    var url=new URL('ep/'+key(current.l,current.e)+'/', location.href).href;
+    var url=new URL('ep/'+key(current.t,current.l,current.e)+'/', location.href).href;
     function done(){
       copyBtn.classList.add('ok');
       copyBtn.textContent='복사됨!';
@@ -543,7 +571,8 @@
     var i=flatIndex(); if(i<0) return;
     var n=i+d;
     if(n<0||n>=TOTAL) return;
-    selectEpisode(Math.floor(n/PER)+1,(n%PER)+1,true);
+    var t=Math.floor(n/PER_TRACK), rem=n%PER_TRACK;
+    selectEpisode(t,Math.floor(rem/PER)+1,(rem%PER)+1,true);
   }
   prevBtn.addEventListener('click',function(){ step(-1); });
   nextBtn.addEventListener('click',function(){ step(1); });
@@ -555,13 +584,13 @@
 
   /* ---------- routing ---------- */
   function fromHash(){
-    var m=/^#lv([1-6])-ep(0[1-9]|1[0-9]|20)$/.exec(location.hash||'');
+    var m=/^#(prac-)?lv([1-6])-ep(0[1-9]|1[0-9]|20)$/.exec(location.hash||'');
     if(!m) return null;
-    return {l:+m[1], e:+m[2]};
+    return {t:(m[1]?1:0), l:+m[2], e:+m[3]};
   }
   function applyHash(){
     var t=fromHash();
-    if(t) loadEpisode(t.l,t.e);
+    if(t) loadEpisode(t.t,t.l,t.e);
     else showWelcome();
   }
   window.addEventListener('hashchange',applyHash);
@@ -572,7 +601,7 @@
   buildWelcome();
   var initial=fromHash();
   if(initial){
-    loadEpisode(initial.l,initial.e);
+    loadEpisode(initial.t,initial.l,initial.e);
     setSide(!isMobile());   // 데스크톱은 메뉴를 띄워 두고, 모바일은 플레이어를 꽉 채운다
   }else{
     setSide(true);   // 첫 화면에서는 레벨 메뉴를 바로 보여 준다
