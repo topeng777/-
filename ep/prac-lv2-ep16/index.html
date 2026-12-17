@@ -434,6 +434,13 @@
     for(var i = 0; i < N; i++){ S.wrong.push(i); }   // 연습: 5문항 모두 빈칸 복습
   }
 
+  /* 실제 오답 목록 (S.wrong 은 복습 목록이라 5문항 고정) */
+  function wrongAnsList(){
+    var a = [];
+    for(var i = 0; i < N; i++){ if(S.ans[i] !== ITEMS[i].answer) a.push(i); }
+    return a;
+  }
+
   function jump(i){
     if(S.view !== "mc") return;
     playing = false;
@@ -621,7 +628,8 @@
 
   /* ── render: 중간 채점 ──────────────────── */
   function renderMid(){
-    var ok = N - S.wrong.length;
+    var wlList = wrongAnsList();
+    var ok = N - wlList.length;
     var pct = Math.round(ok / N * 100);
     var card = document.createElement("div");
     card.className = "card";
@@ -630,7 +638,7 @@
     sc.className = "score";
     sc.innerHTML = '<div class="lab">1부 · 듣기 채점 (5문항)</div>' +
       '<div class="big">' + ok + " / " + N + "</div>" +
-      '<div class="sub">' + pct + "점 · " + (S.wrong.length ? "오답 " + S.wrong.length + "문항" : "전 문항 정답") + "</div>";
+      '<div class="sub">' + pct + "점 · " + (wlList.length ? "오답 " + wlList.length + "문항" : "전 문항 정답") + "</div>";
     card.appendChild(sc);
 
     var omr = document.createElement("div");
@@ -645,9 +653,9 @@
     card.appendChild(omr);
 
     var wl = document.createElement("div");
-    wl.className = "wrongline" + (S.wrong.length ? "" : " none");
-    wl.textContent = S.wrong.length
-      ? "틀린 번호 " + S.wrong.map(function(i){ return (i + 1) + "번"; }).join(", ") + " → 빈칸 복습으로 이어집니다"
+    wl.className = "wrongline" + (wlList.length ? "" : " none");
+    wl.textContent = wlList.length
+      ? "틀린 번호 " + wlList.map(function(i){ return (i + 1) + "번"; }).join(", ") + " → 빈칸 복습으로 이어집니다"
       : "5문항 빈칸 복습으로 이어집니다!";
     card.appendChild(wl);
 
@@ -809,7 +817,8 @@
 
   /* ── render: 최종 ──────────────────────── */
   function renderFinal(){
-    var ok = N - S.wrong.length;
+    var wlList = wrongAnsList();
+    var ok = N - wlList.length;
     var pct = Math.round(ok / N * 100);
     var card = document.createElement("div");
     card.className = "card";
@@ -818,7 +827,7 @@
     sc.className = "score";
     sc.innerHTML = '<div class="lab">숙제 완료</div>' +
       '<div class="big">' + pct + "점</div>" +
-      '<div class="sub">' + N + '문항 중 ' + ok + "문항 정답" + (S.wrong.length ? " · 오답 복습까지 마쳤습니다" : " · 만점입니다!") + "</div>";
+      '<div class="sub">' + N + '문항 중 ' + ok + "문항 정답" + (wlList.length ? " · 오답 복습까지 마쳤습니다" : " · 만점입니다!") + "</div>";
     card.appendChild(sc);
 
     var body = document.createElement("div");
@@ -842,9 +851,10 @@
   }
 
   function resultText(){
-    var ok = N - S.wrong.length;
+    var wlList = wrongAnsList();
+    var ok = N - wlList.length;
     var pct = Math.round(ok / N * 100);
-    var wrongNums = S.wrong.length ? S.wrong.map(function(i){ return (i + 1) + "번"; }).join(", ") : "없음(만점)";
+    var wrongNums = wlList.length ? wlList.map(function(i){ return (i + 1) + "번"; }).join(", ") : "없음(만점)";
     var review = S.wrong.length
       ? S.wrong.map(function(q){
           var it = ITEMS[q], c = 0;
