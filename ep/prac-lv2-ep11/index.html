@@ -783,6 +783,11 @@
     S.graded[q] = true;
     if(S.idx < S.wrong.length - 1) S.active = 0;
     render();
+    if(S.idx >= S.wrong.length - 1){
+      setTimeout(function(){
+        if(S.view === "blank" && S.graded[q]){ S.view = "final"; render(); }
+      }, 1500);
+    }
   }
 
   /* ── render: 최종 ──────────────────────── */

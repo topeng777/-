@@ -655,6 +655,11 @@
     S.graded[q] = true;
     if(S.idx < N - 1) S.active = 0;
     render();
+    if(q === N - 1){
+      setTimeout(function(){
+        if(S.view === "blank" && S.graded[N - 1]){ S.view = "final"; render(); }
+      }, 1500);
+    }
   }
 
   function renderFinal(){
