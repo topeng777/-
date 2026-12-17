@@ -136,6 +136,7 @@
     gap:4px;font-family:"Hahmlet","Pretendard",serif;font-size:13.2px;line-height:1.52;
     padding-bottom:4px}
   .turn{display:flex;gap:6px;align-items:flex-start}
+  .turn.dir p{color:var(--muted);font-style:italic}
   .spk{flex:0 0 auto;font:800 11.5px/1.9 "Pretendard",sans-serif;color:var(--accent);width:16px}
   .spk.w{color:var(--wrong)}
   .turn p{margin:0;flex:1;word-break:normal;overflow-wrap:anywhere}
@@ -158,6 +159,7 @@
   .trans .tt{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.3px}
   .trans .tr{display:flex;gap:6px}
   .trans .tr b{flex:0 0 auto;color:var(--muted);font-weight:800;width:14px}
+  .trans .tr.dir span{color:var(--muted);font-style:italic}
   .fb{margin-top:9px;border-radius:9px;padding:8px 10px;text-align:center;font-size:12px;font-weight:800}
   .fb.ok{background:var(--right-soft);color:var(--right)}
   .fb.no{background:var(--wrong-soft);color:var(--wrong)}
@@ -211,6 +213,11 @@
   var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdpa33KnKDPfUwGgYqLcq3U_IzBEJhL5ZZztnJDdcDqFYx25w/viewform";
   var STUDENT_NAME = "";
   var N = ITEMS.length;
+
+  function isDirection(txt){
+    var t = String(txt || "").replace(/\{\d+\}/g, "").replace(/^\s+|\s+$/g, "");
+    return t !== "" && /^[\(\[][^\)\]]*[\)\]]$/.test(t);
+  }
 
   var S = {
     view: "mc",
@@ -297,7 +304,9 @@
     playing = true;
     blockReason = "";
     tname.textContent = trackName(i);
-    if(au.ended || !(au.currentTime > 0 && au.paused)){ try { au.currentTime = 0; } catch(e){} }
+    /* 빈칸 단계에서는 채점 전·후 모두 ▶ 를 누르면 처음부터 다시 듣기 */
+    if(S.view === "blank"){ try { au.currentTime = 0; } catch(e){} }
+    else if(au.ended || !(au.currentTime > 0 && au.paused)){ try { au.currentTime = 0; } catch(e){} }
     var p = au.play();
     if(p && p.catch){
       p.catch(function(){
@@ -659,11 +668,15 @@
     var dlg = document.createElement("div");
     dlg.className = "dlg";
     it.turns.forEach(function(turn){
+      var dir = isDirection(turn[1]);
       var row = document.createElement("div");
-      row.className = "turn";
-      var sp = document.createElement("span");
-      sp.className = "spk" + (turn[0] === "W" ? " w" : "");
-      sp.textContent = turn[0];
+      row.className = "turn" + (dir ? " dir" : "");
+      if(!dir){
+        var sp = document.createElement("span");
+        sp.className = "spk" + (turn[0] === "W" ? " w" : "");
+        sp.textContent = turn[0] === "N" ? "ANN" : turn[0];
+        row.appendChild(sp);
+      }
       var p = document.createElement("p");
       var re = /\{(\d+)\}/g, last = 0, m;
       while((m = re.exec(turn[1])) !== null){
@@ -690,7 +703,7 @@
         last = m.index + m[0].length;
       }
       p.appendChild(document.createTextNode(turn[1].slice(last)));
-      row.appendChild(sp); row.appendChild(p);
+      row.appendChild(p);
       dlg.appendChild(row);
     });
 
@@ -710,11 +723,15 @@
       tt.className = "tt"; tt.textContent = "우리말 해석";
       tr.appendChild(tt);
       it.ko.forEach(function(line){
+        var dir = isDirection(line[1]);
         var d = document.createElement("div");
-        d.className = "tr";
-        var b = document.createElement("b"); b.textContent = line[0];
+        d.className = "tr" + (dir ? " dir" : "");
+        if(!dir){
+          var b = document.createElement("b"); b.textContent = line[0] === "N" ? "ANN" : line[0];
+          d.appendChild(b);
+        }
         var t = document.createElement("span"); t.textContent = line[1];
-        d.appendChild(b); d.appendChild(t);
+        d.appendChild(t);
         tr.appendChild(d);
       });
       dlg.appendChild(tr);
