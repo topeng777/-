@@ -208,6 +208,9 @@
   .app.script-open{height:100dvh;overflow:hidden}
   .app.script-open .card{overflow-y:auto}
   #finalFoot{flex:0 0 auto;position:sticky;bottom:0;z-index:25;background:var(--paper);padding:8px 0 calc(14px + env(safe-area-inset-bottom)) !important}
+  .blank-close-bar{display:flex;justify-content:flex-end;margin-bottom:2px}
+  .blank-close-btn{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:700 12.5px/1.2 "Pretendard",sans-serif;cursor:pointer}
+  .blank-close-foot{margin-top:8px}
 </style>
 </head>
 <body>
@@ -452,6 +455,15 @@
         cb.addEventListener("click", function(){ gradeBlank(q); });
         row.appendChild(eb); row.appendChild(cb);
         foot.appendChild(row);
+        if(S.blankFromFinal){
+          var crow = document.createElement("div");
+          crow.className = "footrow blank-close-foot";
+          var clb = document.createElement("button");
+          clb.type = "button"; clb.className = "btn ghost";
+          clb.textContent = "빈칸 연습 닫기";
+          clb.addEventListener("click", function(){ playing = false; try{ au.pause(); }catch(e){} showScriptPanel = false; S.view = "final"; render(); saveState(); });
+          crow.appendChild(clb); foot.appendChild(crow);
+        }
       } else {
         var nb = document.createElement("button");
         nb.type = "button"; nb.className = "btn primary";
@@ -464,6 +476,16 @@
         } else {
           nb.textContent = "결과 확인하기 🎉";
           nb.addEventListener("click", function(){ computeWrong(); S.view = "final"; render(); });
+        }
+        foot.appendChild(nb);
+        if(S.blankFromFinal){
+          var crow2 = document.createElement("div");
+          crow2.className = "footrow blank-close-foot";
+          var clb2 = document.createElement("button");
+          clb2.type = "button"; clb2.className = "btn ghost";
+          clb2.textContent = "빈칸 연습 닫기";
+          clb2.addEventListener("click", function(){ playing = false; try{ au.pause(); }catch(e){} showScriptPanel = false; S.view = "final"; render(); saveState(); });
+          crow2.appendChild(clb2); foot.appendChild(crow2);
         }
         foot.appendChild(nb);
       }
@@ -584,6 +606,13 @@
     var q = S.blankQueue[S.idx], it = ITEMS[q], slots = S.slots[q], graded = S.graded[q];
     var card = document.createElement("div");
     card.className = "card";
+    if(S.blankFromFinal){
+      var bcb = document.createElement("div"); bcb.className = "blank-close-bar";
+      var bbtn = document.createElement("button"); bbtn.type = "button"; bbtn.className = "blank-close-btn";
+      bbtn.textContent = "✕ 빈칸 연습 닫기 (결과 화면으로)";
+      bbtn.addEventListener("click", function(){ playing = false; try{ au.pause(); }catch(e){} showScriptPanel = false; S.view = "final"; render(); saveState(); });
+      bcb.appendChild(bbtn); card.appendChild(bcb);
+    }
     var head = document.createElement("div");
     head.className = "qhead";
     var num = document.createElement("span");

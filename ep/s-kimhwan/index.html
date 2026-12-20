@@ -265,7 +265,7 @@
 
   var playing = false, advancing = false, curTrack = -1, blockReason = "";
 
-  function curIdx(){ return S.view === "blank" ? S.wrong[S.idx] : S.idx; }
+  function curIdx(){ return S.view === "blank" ? S.blankQueue[S.idx] : S.idx; }
   function fmt(t){
     if(!isFinite(t) || t < 0) t = 0;
     var m = Math.floor(t/60), s = Math.floor(t%60);
@@ -475,7 +475,7 @@
         dots.appendChild(b);
       }
     } else {
-      S.wrong.forEach(function(q, pos){
+      S.blankQueue.forEach(function(q, pos){
         var b = document.createElement("button");
         b.type = "button"; b.className = "dot p2";
         b.textContent = (q + 1);
@@ -509,7 +509,7 @@
       if(S.wrong.length > 0){
         go.className = "btn go";
         go.textContent = "틀린 " + S.wrong.length + "문제 빈칸 복습 →";
-        go.addEventListener("click", function(){ toBlank(0); });
+        go.addEventListener("click", function(){ S.blankQueue = S.wrong.slice(); S.blankFromFinal = false; toBlank(0); });
       } else {
         go.className = "btn primary";
         go.textContent = "결과 확인하기 →";
@@ -519,7 +519,7 @@
       return;
     }
     if(S.view === "blank"){
-      var q = S.wrong[S.idx];
+      var q = S.blankQueue[S.idx];
       var it = ITEMS[q];
       var closeBlankBtn = function(){
         var b = document.createElement("button");
@@ -528,7 +528,7 @@
         b.addEventListener("click", function(){
           playing = false;
           try{ au.pause(); }catch(e){}
-          showScriptPanel = false; S.view = "final"; render();
+          showScriptPanel = false; S.view = "final"; render(); saveState();
         });
         return b;
       };
@@ -558,9 +558,9 @@
         row2.appendChild(closeBlankBtn());
         var nb = document.createElement("button");
         nb.type = "button"; nb.className = "btn primary";
-        if(S.idx < S.wrong.length - 1){
-          var nxt = S.wrong[S.idx + 1] + 1;
-          nb.textContent = "다음 오답 (" + nxt + "번) →";
+        if(S.idx < S.blankQueue.length - 1){
+          var nxt = S.blankQueue[S.idx + 1] + 1;
+          nb.textContent = ((S.blankFromFinal && !S.wrong.length) ? "다음 문항 (" : "다음 오답 (") + nxt + "번) →";
           nb.addEventListener("click", function(){ toBlank(S.idx + 1); });
         } else {
           nb.textContent = "결과 확인하기 🎉";
@@ -574,8 +574,13 @@
   }
 
   function toBlank(pos){
+    if(!Array.isArray(S.blankQueue) || !S.blankQueue.length){
+      S.blankQueue = (S.wrong.length ? S.wrong.slice() : (function(){ var a = []; for(var qi = 0; qi < N; qi++) a.push(qi); return a; })());
+    }
+    if(typeof S.blankFromFinal !== "boolean") S.blankFromFinal = true;
+    if(pos < 0 || pos >= S.blankQueue.length) pos = 0;
     S.view = "blank"; S.idx = pos; S.active = 0;
-    setTrackInstant(S.wrong[pos]);
+    setTrackInstant(S.blankQueue[pos]);
     render();
     autoplay();
   }
@@ -687,7 +692,7 @@
 
   /* ── render: 빈칸 복습 ──────────────────── */
   function renderBlank(){
-    var q = S.wrong[S.idx];
+    var q = S.blankQueue[S.idx];
     var it = ITEMS[q];
     var slots = S.slots[q];
     var graded = S.graded[q];
@@ -793,7 +798,7 @@
   }
 
   function fillBlank(w){
-    var q = S.wrong[S.idx];
+    var q = S.blankQueue[S.idx];
     var slots = S.slots[q];
     if(S.graded[q]) return;
     if(slots.indexOf(w) >= 0) return;
@@ -831,7 +836,7 @@
 
   function gradeBlank(q){
     S.graded[q] = true;
-    if(S.idx < S.wrong.length - 1) S.active = 0;
+    if(S.idx < S.blankQueue.length - 1) S.active = 0;
     render();
   }
 
@@ -1053,11 +1058,15 @@
     bBlank.className = "self-btn";
     bBlank.textContent = S.wrong.length ? "✏️ 오답 빈칸 (" + S.wrong.length + "문제)" : "✏️ 전체 빈칸 연습";
     bBlank.addEventListener("click", function(){
-      if(!S.wrong.length){
-        S.wrong = [];
-        for(var i = 0; i < N; i++) S.wrong.push(i);
+      /* 전체 빈칸 연습은 S.wrong 을 덮어쓰지 않고 별도 큐(S.blankQueue)로 관리 */
+      if(S.wrong.length){
+        S.blankQueue = S.wrong.slice();
+      } else {
+        S.blankQueue = [];
+        for(var i = 0; i < N; i++) S.blankQueue.push(i);
       }
       showScriptPanel = false;
+      S.blankFromFinal = true;
       toBlank(0);
     });
 
@@ -1278,6 +1287,8 @@
       active: 0,
       played: new Array(N).fill(false),
       blankPlayed: ITEMS.map(function(){ return false; }),
+      blankQueue: [],
+      blankFromFinal: false,
       submitted: false
     };
     playing = false; advancing = false; curTrack = -1; blockReason = "";
@@ -1295,8 +1306,18 @@
     var restored = loadState();
     if(restored){
       if(!Array.isArray(S.graded)) S.graded = ITEMS.map(function(){ return false; });
-      if(!Array.isArray(S.wrong)) S.wrong = [];
+      if(!Array.isArray(S.slots)) S.slots = ITEMS.map(function(it){ return new Array(it.blanks.length).fill(null); });
+      if(!Array.isArray(S.fillOrder)) S.fillOrder = ITEMS.map(function(){ return []; });
+      if(!Array.isArray(S.played)) S.played = new Array(N).fill(false);
+      if(!Array.isArray(S.blankPlayed)) S.blankPlayed = ITEMS.map(function(){ return false; });
       if(typeof S.submitted !== "boolean") S.submitted = false;
+      /* S.wrong 은 실제 오답에서 다시 계산 (기존에 '전체 빈칸 연습'으로 오염된 저장 상태도 회복) */
+      S.wrong = [];
+      for(var wq = 0; wq < N; wq++){ if(S.ans[wq] !== ITEMS[wq].answer) S.wrong.push(wq); }
+      if(!Array.isArray(S.blankQueue) || !S.blankQueue.length || S.blankQueue.length > N){
+        S.blankQueue = S.wrong.length ? S.wrong.slice() : (function(){ var a = []; for(var qj = 0; qj < N; qj++) a.push(qj); return a; })();
+      }
+      if(typeof S.blankFromFinal !== "boolean") S.blankFromFinal = (S.view === "blank");
     }
     render();
     if(!restored){ setTimeout(autoplay, 700); }
